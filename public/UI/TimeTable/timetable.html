@@ -28,7 +28,7 @@
       </button>
 
       <div class="header-actions">
-        <button class="btn btn-primary" onclick="openExchangeModal()">送信/受信</button>
+        <button class="btn btn-primary" onclick="openShareModal()">共有</button>
         <select class="btn-mode-select" aria-label="モード選択" onchange="setMode(this.value)">
           <option value="view">講義確認・登録</option>
           <option value="delete">講義削除</option>
@@ -37,7 +37,6 @@
     </header>
 
     <div id="saveError" role="alert"></div>
-    <button type="button" class="btn" id="importTimetable" onclick="importTimetable()" hidden>このブラウザの時間割を取り込む</button>
     
 
     <!-- 時間割の表 -->
@@ -122,68 +121,51 @@
     </div>
   </div>
 
-  <!-- 送信/受信モーダル(タブで切り替え) -->
-  <div class="modal-overlay" id="exchangeOverlay">
+  <!-- 共有モーダル(タブで切り替え。中身は timetable.js の「時間割の共有」) -->
+  <div class="modal-overlay" id="shareOverlay">
     <div class="modal lg">
       <div class="tab-row">
-        <button class="tab-btn on" id="tabSend" onclick="showExchangeTab('send')">送信</button>
-        <button class="tab-btn" id="tabReceive" onclick="showExchangeTab('receive')">受信</button>
+        <button class="tab-btn on" id="tabGive" onclick="showShareTab('give')">見せる</button>
+        <button class="tab-btn" id="tabView" onclick="showShareTab('view')">見せてもらう</button>
       </div>
 
-      <!-- 送信タブ -->
-      <div id="sendPane">
-        <div class="field">あなたのユーザID(仮)
+      <!-- 見せる:自分の時間割を見せる相手を追加・解除 -->
+      <div id="givePane">
+        <div class="field">あなたの共有用ID(相手に伝える)
           <div class="share-id-row">
-            <span class="share-my-id" id="myIdText"></span>
-            <button class="btn btn-ghost" onclick="copyMyId(this)">コピー</button>
+            <span class="share-my-id" id="myShareId"></span>
+            <button class="btn btn-ghost" onclick="copyShareId(this)">コピー</button>
           </div>
         </div>
 
-        <div class="field">あなたの表示名(相手に見える名前)
-          <input id="myName" placeholder="山田 太郎" maxlength="30" />
+        <div class="field">見せたい相手の共有用ID
+          <input id="shareToId" placeholder="例 ab3kx9mnpq2r" maxlength="20" autocomplete="off"
+                 onkeydown="if (event.key === 'Enter') lookupShare()" />
+          <div class="modal-actions" style="margin-top:8px;">
+            <button type="button" class="btn btn-ghost" onclick="lookupShare()">相手を確認</button>
+            <button type="button" class="btn btn-primary" id="shareAddBtn" onclick="addShare()" hidden>この人に見せる</button>
+          </div>
         </div>
 
-        <div class="field">送りたい相手のユーザID
-          <input id="toId" placeholder="例 U-3C9D1X" maxlength="8" />
-          <button type="button" class="btn btn-ghost contact-btn" id="contactBtn" style="display:none;" onclick="openContactModal()"></button>
-          <div id="selectedList"></div>
+        <div class="send-msg" id="shareMsg"></div>
+
+        <div class="field">見せている相手
+          <div id="sharingToList"></div>
         </div>
 
-        <div class="field">送る年度
-          <div class="chips" id="sendYearRow"></div>
-        </div>
-
-        <div class="field">送るクォーター
-          <div class="chips" id="sendQRow"></div>
-        </div>
-
-        <div class="send-msg" id="sendMsg"></div>
-
-      <div class="modal-actions">
-          <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
-          <button class="btn btn-primary" onclick="executeSend()">送信する</button>
+        <div class="modal-actions">
+          <span></span>
+          <button class="btn btn-ghost" onclick="closeModal('shareOverlay')">閉じる</button>
         </div>
       </div>
 
-      <!-- 受信タブ(誰から届いたか → 名前をタップで時間割を表示。表示のみ) -->
-      <div id="receivePane" style="display:none;">
-        <div id="receiveContent"></div>
+      <!-- 見せてもらう:時間割を見せてくれている人(見るだけ。メモは表示されない) -->
+      <div id="viewPane" style="display:none;">
+        <div id="viewContent"></div>
         <div class="modal-actions" style="margin-top:18px;">
           <span></span>
-          <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
+          <button class="btn btn-ghost" onclick="closeModal('shareOverlay')">閉じる</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ユーザ一覧(送る相手をチェックボックスで選ぶ) -->
-  <div class="modal-overlay" id="contactOverlay">
-    <div class="modal">
-      <h2>送信先を選択</h2>
-      <div id="contactList"></div>
-      <div class="modal-actions" style="margin-top:18px;">
-        <button class="btn btn-ghost" onclick="closeModal('contactOverlay')">キャンセル</button>
-        <button class="btn btn-primary" onclick="applyContacts()">決定</button>
       </div>
     </div>
   </div>
