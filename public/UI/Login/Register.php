@@ -40,6 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = $problem;
     }
 
+    // 回数制限を先に確かめる（L5）。ハッシュ計算と DB への保存を、制限を超えた要求で行わないため
+    if ($errors === [] && !rate_limit_allow('mail:' . $email)) {
+        $errors[] = '登録の操作が多すぎます。しばらくしてからお試しください';
+    }
+
     if ($errors === []) {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = db()->prepare(
@@ -54,9 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($user['email_verified_at'] !== null) {
             $errors[] = 'このメールアドレスはすでに登録されています';
         } else {
-            if (rate_limit_allow('mail:' . $email)) {
-                send_verification_mail($user, $hash);
-            }
+            send_verification_mail($user, $hash);
             $_SESSION['pending_email'] = $email;
             $_SESSION['pending_password_hash'] = $hash;
             redirect('/UI/Login/VerifyPending.php');

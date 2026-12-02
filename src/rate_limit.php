@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// 試行回数の制限。$key には "login:メール:IP" のような文字列を渡す
+// 試行回数の制限。$key には "login:メール" のような文字列を渡す
 
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MINUTES = 15;
@@ -22,7 +22,24 @@ function rate_limit_allow(string $key): bool
          RETURNING attempts'
     );
     $stmt->execute([hash('sha256', $key), RATE_LIMIT_WINDOW_MINUTES, RATE_LIMIT_WINDOW_MINUTES]);
-    return (int) $stmt->fetchColumn() <= RATE_LIMIT_MAX;
+    $allowed = (int) $stmt->fetchColumn() <= RATE_LIMIT_MAX;
+
+    // 古い行が増え続けないよう、50 回に 1 回ほど掃除する（L5）。cron を使わずに済ませるため
+    if (random_int(1, 50) === 1) {
+        purge_expired_rows();
+    }
+    return $allowed;
+}
+
+/** 期限を過ぎた試行記録とトークンを消す。消しても動作は変わらない行だけを対象にする */
+function purge_expired_rows(): void
+{
+    $pdo = db();
+    $pdo->prepare('DELETE FROM rate_limits WHERE window_start < now() - make_interval(mins => ?)')
+        ->execute([RATE_LIMIT_WINDOW_MINUTES]);
+    // 確認リンクの行は、未確認ユーザーの登録時パスワードを持つので、期限から 1 日おいて消す
+    $pdo->exec("DELETE FROM email_verification_tokens WHERE expires_at < now() - interval '1 day'");
+    $pdo->exec("DELETE FROM password_reset_tokens WHERE expires_at < now() - interval '1 day'");
 }
 
 function rate_limit_clear(string $key): void

@@ -28,10 +28,10 @@ $user = require_login();
 <main>
   <nav>
     <button>Home</button>
-    <button data-src="./../TimeTable/timetable.html">時間割</button>
-    <button data-src="./../Relux/relax.html">休憩</button>
+    <button data-screen="timetable" data-src="./../TimeTable/timetable.html">時間割</button>
+    <button data-screen="relax" data-src="./../Relux/relax.html">休憩</button>
     <button data-src="./../Data_Transfer/transfer.html">転送</button>
-    <button data-src="./../Setting/settings.html">設定</button>
+    <button data-screen="settings" data-src="./../Setting/settings.html">設定</button>
   </nav>
 
   <div id="content">

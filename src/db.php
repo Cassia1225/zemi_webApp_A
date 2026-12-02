@@ -24,6 +24,11 @@ function db(): PDO
         ltrim($url['path'], '/'),
         $query['sslmode'] ?? 'require'
     );
+    // verify-full で証明書まで確かめるときは、信頼する CA の場所を渡す（L6）。
+    // 例：?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt
+    if (isset($query['sslrootcert']) && is_string($query['sslrootcert']) && $query['sslrootcert'] !== '') {
+        $dsn .= ';sslrootcert=' . $query['sslrootcert'];
+    }
 
     $pdo = new PDO($dsn, urldecode($url['user'] ?? ''), urldecode($url['pass'] ?? ''), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

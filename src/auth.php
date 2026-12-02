@@ -12,14 +12,25 @@ const PASSWORD_MAX_BYTES = 72; // bcryptは72バイトより後を無視する�
 // 存在しないメールでも同じ時間がかかるよう照合に使う、誰のものでもないハッシュ
 const DUMMY_PASSWORD_HASH = '$2y$12$LaeokbNBHCpyhmk3Klt4iemS5ig2v05uSYiLFPJ8/spY8qG9cUPOi';
 
+// Home の中で開ける画面の ID。ログイン後の戻り先はこの一覧からだけ組み立てる（M4）。
+// URL をそのまま信じると、よそのサイトへ飛ばす踏み台にされるため。Home.js の SCREENS と合わせる。
+const APP_SCREENS = ['timetable', 'relax', 'settings'];
+
+/** 戻り先の画面 ID を確かめる。一覧にないものは null */
+function screen_id(mixed $value): ?string
+{
+    return is_string($value) && in_array($value, APP_SCREENS, true) ? $value : null;
+}
+
+/** ログイン後に開く URL。画面 ID は Home.js が # から読み取って開く */
+function home_url(?string $screen = null): string
+{
+    return '/UI/Home/index.php' . ($screen === null ? '' : '#' . $screen);
+}
+
 function normalize_email(string $email): string
 {
     return mb_strtolower(trim($email));
-}
-
-function client_ip(): string
-{
-    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 }
 
 /** パスワードの問題があれば理由を返す。問題なければ null */
@@ -94,13 +105,7 @@ function require_login_api(): array
 {
     $user = current_user();
     if ($user === null) {
-        http_response_code(401);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(
-            ['ok' => false, 'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'ログインしてください']],
-            JSON_UNESCAPED_UNICODE
-        );
-        exit;
+        api_error(401, 'UNAUTHENTICATED', 'ログインしてください。');
     }
     return $user;
 }

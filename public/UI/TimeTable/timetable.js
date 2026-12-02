@@ -60,20 +60,14 @@ function ensureYear(year) {
 }
 
 /* ===== 保存・読み込み ===== */
-async function personalRequest(data) {
-  const options = data ? {
+/** 本人の時間割を読み書きする（data があれば保存）。通信と 401 の扱いは /js/api.js の apiRequest に任せる */
+function personalRequest(data) {
+  if (!data) return apiRequest('personal.php');
+  return apiRequest('personal.php', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': savedState.csrfToken },
-    body: JSON.stringify({ ...data, revision: savedState.revision }),
-  } : {};
-  const response = await fetch('personal.php', options);
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result) {
-    const error = new Error(result?.message ?? result?.error?.message ?? '時間割を読み書きできませんでした。DBの接続を確認してください。');
-    error.status = response.status;
-    throw error;
-  }
-  return result;
+    body: { ...data, revision: savedState.revision },
+    csrfToken: savedState.csrfToken,
+  });
 }
 
 const slotId = (year, quarter, day, period) => [year, quarter, day, period].join(':');

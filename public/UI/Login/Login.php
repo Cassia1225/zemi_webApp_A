@@ -5,22 +5,31 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../../src/bootstrap.php';
 
+// 戻り先は画面 ID だけを受け取る（URL は受け取らない）
+$next = screen_id($_POST['next'] ?? $_GET['next'] ?? null);
+
 if (current_user() !== null) {
-    redirect('/UI/Home/index.php');
+    redirect(home_url($next));
 }
 
 $errors = [];
 $email = '';
+$limited = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $email = normalize_email(post_string('email'));
     $password = post_string('password');
-    $limitKey = 'login:' . $email . ':' . client_ip();
+    // 鍵はメールアドレスだけにする（M5）。Render などの中継を通ると REMOTE_ADDR が
+    // 利用者の IP にならず、IP を鍵に含めても意味がないため。
+    // 制限中は正しいパスワードでも通さない。通すと制限中も推測を続けられる。
+    $limitKey = 'login:' . $email;
 
     // 成功時に取り消すので、照合の前に試行を記録する
     if (!rate_limit_allow($limitKey)) {
-        $errors[] = 'ログインの試行回数が多すぎます。しばらくしてからお試しください';
+        $limited = true;
+        $errors[] = 'ログインの試行回数が多すぎます。' . RATE_LIMIT_WINDOW_MINUTES
+            . '分ほど待つか、パスワードを再設定してください';
     } else {
         $user = find_user_by_email($email);
         // メールが存在しないときもハッシュ照合を行い、応答時間の差を減らす
@@ -39,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
             }
             login_user($user);
-            redirect('/UI/Home/index.php');
+            redirect(home_url($next));
         }
     }
 }
@@ -47,8 +56,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 page_header('ログイン');
 show_errors($errors);
 ?>
+<?php if ($limited): ?>
+    <p class="links"><a href="/UI/Login/ForgotPassword.php">パスワードを再設定する</a></p>
+<?php endif; ?>
 <form method="post">
     <?= csrf_field() ?>
+    <?php if ($next !== null): ?>
+        <input type="hidden" name="next" value="<?= h($next) ?>">
+    <?php endif; ?>
     <label for="email">メールアドレス</label>
     <input type="email" id="email" name="email" value="<?= h($email) ?>" autocomplete="username" required autofocus>
     <label for="password">パスワード</label>

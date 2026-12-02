@@ -1,0 +1,7 @@
+# イメージに入れないもの。.env は秘密情報なので必ず外す（Render では管理画面の環境変数を使う）
+.env
+.git
+.github
+storage
+*.log
+.DS_Store
