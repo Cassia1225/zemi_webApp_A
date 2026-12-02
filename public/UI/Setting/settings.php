@@ -39,5 +39,6 @@ show_errors($errors);
     <?= csrf_field() ?>
     <button type="submit">ログアウト</button>
 </form>
+<script src="/js/api.js" data-screen="settings"></script>
 <?php
 page_footer();

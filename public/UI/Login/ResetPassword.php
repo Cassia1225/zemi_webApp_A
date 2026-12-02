@@ -23,12 +23,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row = consume_token('password_reset_tokens', $token);
         if ($row !== null) {
             // session_version を増やして、他の端末のログインも無効にする
-            $pdo->prepare('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?')
-                ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
+            $update = $pdo->prepare(
+                'UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ? RETURNING email'
+            );
+            $update->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
+            $email = $update->fetchColumn();
         }
         $pdo->commit();
 
         if ($row !== null) {
+            // ログイン制限中に再設定した人が、すぐ新しいパスワードで入れるようにする
+            if (is_string($email)) {
+                rate_limit_clear('login:' . $email);
+            }
             flash('パスワードを変更しました。ログインしてください');
             redirect('/UI/Login/Login.php');
         }
