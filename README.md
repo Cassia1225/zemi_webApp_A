@@ -32,3 +32,18 @@
 ログイン後の時間割はPHP経由でPostgreSQLに保存される。以前のブラウザ保存データがある場合は、DB側に年度がまだないアカウントで「このブラウザの時間割を取り込む」を選べる。
 
 大学のDBサーバーへ移す場合は PostgreSQL 15 以上と PHP の `pdo_pgsql` 拡張を使用する。PHPの実行環境からDBに接続できることを確認し、大学指定のホスト・ポート・DB名・ユーザー・TLS設定で `DATABASE_URL` を設定する。空のDBでは `php bin/migrate.php` でテーブルを作成する。Neonの既存データも引き継ぐ場合は、別途DBのエクスポート・復元が必要。
+
+## 公開（Render）
+
+`Dockerfile` で動かす（Render の Web サービスで「Docker」を選ぶ）。`public/` だけを公開し、すべての応答（静的な `.html` も含む）に `X-Frame-Options`・`Content-Security-Policy: frame-ancestors 'self'`・`nosniff`・`Referrer-Policy` を付ける。アクセスログにはクエリ文字列を残さない（確認用トークンなどがログに入らないように）。
+
+Render の Environment に設定する値：
+
+| 名前 | 値 |
+| --- | --- |
+| `DATABASE_URL` | 公開用の Neon ブランチの接続文字列。証明書まで確かめるなら末尾を `?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt` にする |
+| `APP_URL` | 公開 URL（例：`https://xxxx.onrender.com`） |
+| `APP_ENV` | `production`（Cookie を HTTPS 限定にする） |
+
+手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 8080:10000 --env-file .env zemi` → http://localhost:8080
+
