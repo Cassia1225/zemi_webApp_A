@@ -9,16 +9,6 @@ if (current_user() !== null) {
     redirect('/UI/Home/index.php');
 }
 
-function new_share_id(): string
-{
-    $chars = 'abcdefghjkmnpqrstuvwxyz23456789'; // 紛らわしい文字を除く
-    $id = '';
-    for ($i = 0; $i < 12; $i++) {
-        $id .= $chars[random_int(0, strlen($chars) - 1)];
-    }
-    return $id;
-}
-
 $errors = [];
 $email = '';
 $displayName = '';
@@ -34,6 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($displayName === '' || mb_strlen($displayName) > 20) {
         $errors[] = '表示名は1〜20文字で入力してください';
+    }
+    // INVITE_CODE を設定したときは、招待コードを知っている人（ゼミのメンバー）だけが登録できる
+    if (invite_required() && !invite_code_matches(post_string('invite_code'))) {
+        $errors[] = '招待コードが違います';
     }
     $problem = password_problem($password, post_string('password_confirm'));
     if ($problem !== null) {
@@ -78,6 +72,10 @@ show_errors($errors);
     <input type="email" id="email" name="email" value="<?= h($email) ?>" autocomplete="username" required autofocus>
     <label for="display_name">表示名（20文字まで）</label>
     <input type="text" id="display_name" name="display_name" value="<?= h($displayName) ?>" maxlength="20" autocomplete="nickname" required>
+    <?php if (invite_required()): ?>
+    <label for="invite_code">招待コード（ゼミで配られたもの）</label>
+    <input type="text" id="invite_code" name="invite_code" autocomplete="off" required>
+    <?php endif; ?>
     <label for="password">パスワード（8文字以上）</label>
     <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
     <label for="password_confirm">パスワード（確認）</label>

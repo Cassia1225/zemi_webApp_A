@@ -32,6 +32,27 @@ function password_problem(string $password, string $confirm): ?string
     return null;
 }
 
+/** 時間割共有用のID（12文字）。紛らわしい文字を除く */
+function new_share_id(): string
+{
+    $chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    $id = '';
+    for ($i = 0; $i < 12; $i++) {
+        $id .= $chars[random_int(0, strlen($chars) - 1)];
+    }
+    return $id;
+}
+
+function invite_required(): bool
+{
+    return env('INVITE_CODE') !== '';
+}
+
+function invite_code_matches(string $code): bool
+{
+    return hash_equals(env('INVITE_CODE'), trim($code));
+}
+
 function find_user_by_email(string $email): ?array
 {
     $stmt = db()->prepare('SELECT * FROM users WHERE email = ?');
