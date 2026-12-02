@@ -11,6 +11,8 @@ $method = api_allow_methods('GET', 'POST');
 if ($method === 'POST') {
     require_csrf();
 }
+$csrfToken = csrf_token();
+api_release_session();
 
 $pdo = db();
 try {
@@ -40,7 +42,7 @@ try {
         $state = timetable_state($pdo, $userId);
     }
     $pdo->commit();
-    api_ok(['csrfToken' => csrf_token()] + $state);
+    api_ok(['csrfToken' => $csrfToken] + $state);
 } catch (InvalidArgumentException $error) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
