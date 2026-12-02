@@ -30,8 +30,8 @@ $user = require_login();
     <button>Home</button>
     <button data-src="./../TimeTable/timetable.html">時間割</button>
     <button data-src="./../Relux/relax.html">休憩</button>
-    <button data-src="./../Data_Transfer/transfer.html">転送</button>
-    <button data-src="./../Setting/settings.html">設定</button>
+    <!-- 転送はまだ中身がないので、発表版では入口を出さない（設計見直しレポート M13） -->
+    <button data-src="./../Setting/settings.php">設定</button>
   </nav>
 
   <div id="content">
