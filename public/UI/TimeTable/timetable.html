@@ -9,7 +9,8 @@
 </head>
 
 <body class="timetable">
-  <div class="wrap">
+  <p id="loadStatus" role="status">時間割を読み込んでいます。</p>
+  <div class="wrap" id="timetableControls" inert>
 
     <!-- ヘッダー -->
     <header>
@@ -35,7 +36,8 @@
       </div>
     </header>
 
-    <div id="saveError">保存に失敗しました。もう一度お試しください。</div>
+    <div id="saveError" role="alert"></div>
+    <button type="button" class="btn" id="importTimetable" onclick="importTimetable()" hidden>このブラウザの時間割を取り込む</button>
     
 
     <!-- 時間割の表 -->
@@ -66,22 +68,27 @@
       </div>
 
       <label class="field">講義名
-        <input id="fName" placeholder="講義" />
+        <input id="fName" maxlength="200" placeholder="講義" />
         <div class="form-error" id="fNameError" style="display:none">講義名を入力してください</div>
         <div class="sync-note" id="fSyncNote" style="display:none"></div>
       </label>
 
       <label class="field">講師名
-        <input id="fTeacher" placeholder="講師" />
+        <input id="fTeacher" maxlength="120" placeholder="講師" />
       </label>
 
       <label class="field">場所
-        <input id="fRoom" placeholder="場所" />
+        <input id="fRoom" maxlength="120" placeholder="場所" />
       </label>
 
       <div class="field">色
         <div class="color-row" id="colorRow"></div>
       </div>
+
+      <label class="field">メモ
+        <textarea id="fMemo" maxlength="2000"></textarea>
+      </label>
+      <div class="form-error" id="fSaveError" role="alert" hidden></div>
 
       <div class="modal-actions">
         <button class="btn btn-danger" id="deleteBtn" onclick="deleteFromForm()">削除</button>
@@ -102,6 +109,7 @@
         <div class="view-meta-row"><span class="view-meta-label">講師</span><span id="viewTeacher"></span></div>
         <div class="view-meta-row"><span class="view-meta-label">場所</span><span id="viewRoom"></span></div>
         <div class="view-meta-row"><span class="view-meta-label">時間</span><span id="viewTime"></span></div>
+        <div class="view-meta-row" id="viewMemoRow" hidden><span class="view-meta-label">メモ</span><span id="viewMemo"></span></div>
       </div>
 
       <div class="modal-actions" style="margin-top:18px">
@@ -151,7 +159,7 @@
 
         <div class="send-msg" id="sendMsg"></div>
 
-        <div class="modal-actions">
+      <div class="modal-actions">
           <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
           <button class="btn btn-primary" onclick="executeSend()">送信する</button>
         </div>
@@ -201,7 +209,7 @@
     <div class="modal">
       <h2>年度の名前を変更</h2>
       <label class="field">
-        <input id="renameYearInput" maxlength="20" aria-label="年度の表示名"
+        <input id="renameYearInput" maxlength="120" maxlength="20" aria-label="年度の表示名"
                onkeydown="if (event.key === 'Enter') applyYearRename()" />
       </label>
       <div class="modal-actions">

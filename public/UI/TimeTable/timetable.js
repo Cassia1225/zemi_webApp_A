@@ -1,8 +1,14 @@
-/* 時間割アプリ:年度 × 1Q〜4Q × 月〜土 × 6時限(時間は固定)。保存先は localStorage */
+/* 時間割アプリ:年度 × 1Q〜4Q × 月〜土 × 6時限(時間は固定)。保存先は PHP 経由の PostgreSQL */
 /* ===== 共通 ===== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); // HTML に入れる前の無害化
-const uid = () => Math.random().toString(36).slice(2, 10);
+function newSeriesId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
 const setVisible = (id, on, display = 'block') => { $(id).style.display = on ? display : 'none'; };
 const openModal = id => $(id).classList.add('open');
 const closeModal = id => $(id).classList.remove('open');
@@ -18,7 +24,7 @@ const PERIODS = ['9:00〜10:40', '10:55〜12:35', '13:25〜15:05', '15:20〜17:0
   .map((time, i) => ({ id: i + 1, label: `${i + 1}限`, time }));
 /** 講義の背景色。講義には番号 colorIdx で保存する */
 const PALETTE = ['#AFD9F5', '#A9BEF2', '#BEE3A8', '#D6DE9C', '#F3E48F', '#F6C99A', '#F3B49C', '#F3C6E2', '#D6C6F0'];
-const bgOf = c => PALETTE[c.colorIdx] ?? PALETTE[0];
+const bgOf = c => /^#[a-f0-9]{6}$/i.test(c.color) ? c.color : PALETTE[c.colorIdx] ?? PALETTE[0];
 const zebra = r => (r % 2 ? 'row-odd' : 'row-even');
 /** 年度は4月始まり(2026/4〜2027/3 = 2026年度) */
 const fiscalYear = (d = new Date()) => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
@@ -27,6 +33,8 @@ const fiscalYear = (d = new Date()) => (d.getMonth() >= 3 ? d.getFullYear() : d.
 let patterns = [];          // 時間割 [{ id, year: 2026, name: '1Q', courses: [...] }, ...](年度→Qの順)
 let yearOrder = [];         // 年度の並び順 [2026, 2027](年度メニューでドラッグして入れ替える)
 let yearNames = {};         // 年度の表示名 { 2026: '2026年度(留学)' }(未設定なら「2026年度」)
+let savedState;
+let busy = false;
 let activeId;               // 表示中の時間割の ID
 let draft;                  // 登録・編集フォームの下書き
 let viewing;                // 詳細表示中の講義
@@ -47,46 +55,137 @@ function ensureYear(year) {
     if (ascending) yearOrder.sort((a, b) => a - b);
   }
   Q_NAMES.filter(name => !patterns.some(p => p.year === year && p.name === name))
-    .forEach(name => patterns.push({ id: uid(), year, name, courses: [] }));
+    .forEach(name => patterns.push({ id: `${year}:${name}`, year, name, courses: [] }));
   patterns.sort((a, b) => a.year - b.year || Q_NAMES.indexOf(a.name) - Q_NAMES.indexOf(b.name));
 }
 
 /* ===== 保存・読み込み ===== */
-function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ patterns, activeId, yearNames, yearOrder }));
-    setVisible('saveError', false);
-  } catch (e) {
-    setVisible('saveError', true);
+async function personalRequest(data) {
+  const options = data ? {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': savedState.csrfToken },
+    body: JSON.stringify({ ...data, revision: savedState.revision }),
+  } : {};
+  const response = await fetch('personal.php', options);
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    const error = new Error(result?.message ?? result?.error?.message ?? '時間割を読み書きできませんでした。DBの接続を確認してください。');
+    error.status = response.status;
+    throw error;
   }
+  return result;
 }
-function load() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-  patterns = Array.isArray(saved.patterns) ? saved.patterns : [];
-  yearNames = saved.yearNames && typeof saved.yearNames === 'object' ? saved.yearNames : {};
-  // 年度のない古いデータは、今の年度のものとして扱う
-  patterns.forEach(p => { p.year ||= fiscalYear(); });
-  // 年度の並び順(保存された順 + 順番が未保存の年度は西暦順で後ろに)
-  const allYears = [...new Set(patterns.map(p => p.year))].sort((a, b) => a - b);
-  const savedOrder = Array.isArray(saved.yearOrder) ? saved.yearOrder.filter(y => allYears.includes(y)) : [];
-  yearOrder = [...new Set([...savedOrder, ...allYears])];
-  // 今の年度の1Q〜4Q を必ず用意する
-  ensureYear(fiscalYear());
-  activeId = patterns.some(p => p.id === saved.activeId)
-    ? saved.activeId
-    : patterns.find(p => p.year === fiscalYear()).id;
-}
-/** 保存して、表を描き直す */
-function update() {
-  save();
+
+const slotId = (year, quarter, day, period) => [year, quarter, day, period].join(':');
+
+function applyState(state, preferred = current()) {
+  savedState = state;
+  patterns = [];
+  yearNames = {};
+  yearOrder = state.years.map(y => y.year);
+  state.years.forEach(({ year, name }) => {
+    if (name) yearNames[year] = name;
+    ensureYear(year);
+  });
+  if (!yearOrder.length) ensureYear(fiscalYear());
+
+  state.courses.forEach(c => {
+    const q = Q_NAMES[c.quarter - 1];
+    const day = DAYS[c.day - 1];
+    patterns.find(p => p.year === c.year && p.name === q).courses.push({
+      ...c, day, id: slotId(c.year, q, day, c.period),
+      colorIdx: PALETTE.indexOf(c.color.toUpperCase()),
+    });
+  });
+  activeId = patterns.some(p => p.id === preferred?.id) ? preferred.id : patterns[0].id;
   render();
 }
-/** 講義を削除する(modalId があればそのモーダルも閉じる) */
-function deleteCourses(ids, modalId) {
+
+function timetableData() {
+  return {
+    years: yearOrder.map(year => ({ year, name: yearNames[year] ?? '' })),
+    courses: patterns.flatMap(p => p.courses.map(c => ({
+      year: p.year, quarter: Q_NAMES.indexOf(p.name) + 1, day: DAYS.indexOf(c.day) + 1, period: c.period,
+      seriesId: c.seriesId, name: c.name, teacher: c.teacher, room: c.room, color: bgOf(c), memo: c.memo ?? '',
+    }))),
+  };
+}
+
+function showSaveError(message) {
+  $('saveError').textContent = message;
+  setVisible('saveError', Boolean(message));
+}
+
+async function update() {
+  if (busy || !savedState) return false;
+  const preferred = current();
+  busy = true;
+  document.body.inert = true;
+  showSaveError('');
+  try {
+    applyState(await personalRequest(timetableData()), preferred);
+    $('importTimetable').hidden = true;
+    return true;
+  } catch (error) {
+    if (error.status === 409) {
+      const state = await personalRequest().catch(() => savedState);
+      applyState(state, preferred);
+      closeModal('overlay');
+    } else {
+      applyState(savedState, preferred);
+    }
+    showSaveError(error.message);
+    return false;
+  } finally {
+    busy = false;
+    document.body.inert = false;
+  }
+}
+
+async function deleteCourses(ids, modalId) {
   current().courses = courses().filter(c => !ids.includes(c.id));
-  update();
-  if (modalId) closeModal(modalId);
+  if (await update() && modalId) closeModal(modalId);
+}
+
+function browserTimetable() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(saved?.patterns) && saved.patterns.some(p => p?.courses?.length) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+async function importTimetable() {
+  const local = browserTimetable();
+  if (!local || savedState.years.length || busy) return;
+  if (!confirm('このブラウザに保存されている時間割を、今ログインしているアカウントに取り込みますか？')) return;
+
+  yearNames = local.yearNames && typeof local.yearNames === 'object' ? local.yearNames : {};
+  patterns = [];
+  yearOrder = [];
+  for (const p of local.patterns) {
+    const year = p?.year ? Number(p.year) : fiscalYear();
+    if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Q_NAMES.includes(p?.name)) continue;
+    ensureYear(year);
+    const pattern = patterns.find(row => row.year === year && row.name === p.name);
+    for (const c of Array.isArray(p.courses) ? p.courses : []) {
+      if (!DAYS.includes(c?.day) || !Number.isInteger(c.period) || c.period < 1 || c.period > 6) continue;
+      if (typeof c.name !== 'string' || !c.name.trim()) continue;
+      pattern.courses.push({
+        ...c, id: slotId(year, p.name, c.day, c.period), seriesId: newSeriesId(),
+      });
+    }
+  }
+  if (Array.isArray(local.yearOrder)) {
+    yearOrder = [...new Set([...local.yearOrder.map(Number).filter(year => yearOrder.includes(year)), ...yearOrder])];
+  }
+  if (!yearOrder.length) {
+    applyState(savedState);
+    return showSaveError('取り込める時間割が見つかりませんでした。');
+  }
+  activeId = (patterns.find(p => p.year === fiscalYear()) ?? patterns[0]).id;
+  await update();
 }
 
 /* ===== 表の描画 ===== */
@@ -172,11 +271,11 @@ function step(dir) {
   if (!next) return;
   activeId = next.id;
   selected.clear();
-  update();
+  render();
 }
 // 左右の矢印キー:前・次のQへ移動(モーダルを開いている間や、入力欄の操作中は動かさない)
 document.addEventListener('keydown', e => {
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!savedState || busy || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (document.querySelector('.modal-overlay.open')) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -190,6 +289,7 @@ $('gridScroll').addEventListener('touchstart', e => {
   swipeY = e.touches[0].clientY;
 }, { passive: true });
 $('gridScroll').addEventListener('touchend', e => {
+  if (!savedState || busy) return;
   const dx = e.changedTouches[0].clientX - swipeX;
   const dy = e.changedTouches[0].clientY - swipeY;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
@@ -199,11 +299,12 @@ $('gridScroll').addEventListener('touchend', e => {
 /** 年度メニューの項目をクリック(value = 西暦 / '__add' / '__del') */
 function changeYear(value) {
   closeYearMenu();
+  const deleting = value === '__del';
   const q = current().name; // 年度を変えても、同じQを開く
   if (value === '__add') return openYearAdd();
   if (value === '__del') {
     const year = current().year;
-    if (!confirm(`${yearLabel(year)}の時間割(1Q〜4Q)をすべて削除しますか?`)) return;
+    if (years().length < 2 || !confirm(`${yearLabel(year)}の時間割(1Q〜4Q)をすべて削除しますか?`)) return;
     patterns = patterns.filter(p => p.year !== year);
     yearOrder = yearOrder.filter(y => y !== year);
     delete yearNames[year];
@@ -212,7 +313,8 @@ function changeYear(value) {
   }
   activeId = patterns.find(p => p.year === +value && p.name === q).id;
   selected.clear();
-  update();
+  if (deleting) update();
+  else render();
 }
 const closeYearMenu = () => $('yearMenu').classList.remove('open');
 const toggleYearMenu = () => $('yearMenu').classList.toggle('open');
@@ -359,6 +461,8 @@ function openForm(c, day = DAYS[0], period = 1) {
   $('fName').value = draft.name;
   $('fTeacher').value = draft.teacher || '';
   $('fRoom').value = draft.room || '';
+  $('fMemo').value = draft.memo || '';
+  $('fSaveError').hidden = true;
   setVisible('fNameError', false);
   // 同じ年度に同名の講義が他にもあれば、変更がそれらにも反映されることを知らせる
   const sameCount = c ? countSameName(c.name, c.id) : 0;
@@ -371,33 +475,47 @@ function openForm(c, day = DAYS[0], period = 1) {
   renderColors();
   openModal('overlay');
 }
-function saveForm() {
+async function saveForm() {
   const name = $('fName').value.trim();
   if (!name) return setVisible('fNameError', true);
-  const info = { name, teacher: $('fTeacher').value.trim(), room: $('fRoom').value.trim(), colorIdx: draft.colorIdx };
-  const slots = [...new Map(draft.slots.map(s => [s.day + s.period, s])).values()]; // 同じコマの重複を除く
+  $('fSaveError').hidden = true;
+  const info = {
+    name, teacher: $('fTeacher').value.trim(), room: $('fRoom').value.trim(),
+    colorIdx: draft.colorIdx, color: PALETTE[draft.colorIdx] ?? bgOf(draft), memo: $('fMemo').value.trim(),
+  };
+  const slots = [...new Map(draft.slots.map(s => [s.day + s.period, s])).values()];
   const sameYear = quartersOf(current().year);
-  // 編集中の講義は、いったん今のQから外す(Qを変えた場合は移動になる)
+  const targets = sameYear.filter(p => draft.qs.includes(p.name));
+  const occupiesTarget = c => slots.some(s => s.day === c.day && s.period === c.period);
+  if (targets.some(p => p.courses.some(c =>
+    occupiesTarget(c) && c.id !== draft.id && c.seriesId !== draft.seriesId
+  ))) {
+    $('fSaveError').textContent = 'すでに講義が入っているコマがあります。曜日・時限・Qを確認してください。';
+    $('fSaveError').hidden = false;
+    return;
+  }
+
   if (draft.id) current().courses = courses().filter(c => c.id !== draft.id);
-  // 編集時:同じ年度の同名の講義(他のQ・連続コマ)にも、名前・講師・教室・色を反映する
-  // (曜日・時限は変えない。別の年度の同名の講義は対象外)
+  // 同じ年度の同名講義に、既存の一括変更（名前・講師・教室・色）を反映する。
   if (draft.id) {
+    const { memo, ...sharedInfo } = info;
     sameYear.forEach(p => {
-      p.courses = p.courses.map(c => (c.name === draft.originalName ? { ...c, ...info } : c));
+      p.courses = p.courses.map(c => c.name === draft.originalName ? { ...c, ...sharedInfo } : c);
     });
   }
-  // 選んだQすべてに登録する(同じコマの既存の講義は置き換える)
-  sameYear.filter(p => draft.qs.includes(p.name)).forEach(p => {
-    const rest = p.courses.filter(c => !slots.some(s => s.day === c.day && s.period === c.period));
-    const added = slots.map((s, i) => ({
-      id: i === 0 && draft.id && p === current() ? draft.id : uid(),
-      ...s,
-      ...info,
+  const seriesId = draft.seriesId ?? newSeriesId();
+  targets.forEach(p => {
+    const rest = p.courses.filter(c => !occupiesTarget(c));
+    const added = slots.map(s => ({
+      id: slotId(p.year, p.name, s.day, s.period), seriesId, ...s, ...info,
     }));
     p.courses = [...rest, ...added];
   });
-  update();
-  closeModal('overlay');
+  if (await update()) closeModal('overlay');
+  else {
+    $('fSaveError').textContent = $('saveError').textContent;
+    $('fSaveError').hidden = false;
+  }
 }
 const deleteFromForm = () => deleteCourses([draft.id], 'overlay');
 
@@ -408,6 +526,8 @@ function openView(c) {
   $('viewName').textContent = c.name;
   $('viewTeacher').textContent = c.teacher || '(未設定)';
   $('viewRoom').textContent = c.room || '(未設定)';
+  $('viewMemo').textContent = c.memo ?? '';
+  $('viewMemoRow').hidden = !c.memo;
   $('viewTime').textContent = `${c.day}曜日 ${p.label}(${p.time})`;
   openModal('viewOverlay');
 }
@@ -589,7 +709,11 @@ async function executeSend() {
   localStorage.setItem(NAME_KEY, name);
   const data = quartersOf(sendYear)
     .filter(p => qs.includes(p.name))
-    .map(p => ({ year: p.year, yearName: yearNames[p.year] || '', name: p.name, courses: p.courses }));
+    .map(p => ({
+      year: p.year, yearName: yearNames[p.year] || '', name: p.name,
+      courses: p.courses.map(({ id, day, period, name, teacher, room, colorIdx }) =>
+        ({ id, day, period, name, teacher, room, colorIdx })),
+    }));
   const results = await Promise.allSettled(targets.map(to => api('send', { body: { to, name, data } })));
   const okIds = targets.filter((_, i) => results[i].status === 'fulfilled');
   const ngIds = targets.filter(to => !okIds.includes(to));
@@ -657,6 +781,16 @@ function previewGridHtml(list) {
 }
 
 /* ===== 起動 ===== */
-load();
-render();
-save();
+async function startTimetable() {
+  try {
+    const state = await personalRequest();
+    applyState(state);
+    $('timetableControls').inert = false;
+    $('importTimetable').hidden = state.years.length > 0 || !browserTimetable();
+    $('loadStatus').hidden = true;
+  } catch (error) {
+    $('loadStatus').textContent = `${error.message} ページを再読み込みしてください。`;
+  }
+}
+
+startTimetable();

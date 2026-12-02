@@ -478,7 +478,7 @@ body.timetable.delete-mode .delete-btn {
 
 /* 曜日・時限のプルダウン(.slot-row 内)も .field の中にあるので、ここで共通に指定される */
 .timetable .field select,
-.timetable .field input {
+.timetable .field :is(input, textarea) {
   width: 100%;
   margin-top: 4px;
   padding: 9px 10px;
@@ -608,7 +608,7 @@ body.timetable.delete-mode .delete-btn {
   }
 
   .timetable .field select,
-  .timetable .field input {
+  .timetable .field :is(input, textarea) {
     padding: 10px;
     font-size: 16px;
   }
@@ -874,3 +874,6 @@ body.timetable.delete-mode .delete-btn {
 .timetable .share-empty.error {
   color: #B23A3A;
 }
+
+.timetable #viewMemoRow[hidden] { display: none; }
+.timetable #viewMemo { white-space: pre-wrap; }

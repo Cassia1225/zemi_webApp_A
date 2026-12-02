@@ -18,11 +18,17 @@
  - SQLによるCRUD処理
  -
 
-#起動方法（ログイン機能）
+## 起動方法（ログイン・時間割）
 
- 1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの接続文字列を入れる
+ 1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。
  2. `php bin/migrate.php` でテーブルを作る
  3. `php -S localhost:8000 -t public` で起動し、http://localhost:8000 を開く
 
 `public/` の中だけがブラウザから見える。`.env` や `src/` を `public/` に入れないこと。
 確認メールはまだ送信されず、`storage/mail.log` に書き出される。
+
+### 時間割の保存先
+
+ログイン後の時間割はPHP経由でPostgreSQLに保存される。以前のブラウザ保存データがある場合は、DB側に年度がまだないアカウントで「このブラウザの時間割を取り込む」を選べる。
+
+大学のDBサーバーへ移す場合は PostgreSQL 15 以上と PHP の `pdo_pgsql` 拡張を使用する。PHPの実行環境からDBに接続できることを確認し、大学指定のホスト・ポート・DB名・ユーザー・TLS設定で `DATABASE_URL` を設定する。空のDBでは `php bin/migrate.php` でテーブルを作成する。Neonの既存データも引き継ぐ場合は、別途DBのエクスポート・復元が必要。
