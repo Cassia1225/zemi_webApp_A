@@ -20,6 +20,9 @@ function require_csrf(): void
 {
     $sent = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!is_string($sent) || !hash_equals(csrf_token(), $sent)) {
+        if (is_api_request()) {
+            api_error(403, 'CSRF_FAILED', 'ページを再読み込みしてから操作してください。');
+        }
         http_response_code(403);
         exit('ページの有効期限が切れました。前の画面に戻って再読み込みしてください。');
     }

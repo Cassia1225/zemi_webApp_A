@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// 試行回数の制限。$key には "login:メール:IP" のような文字列を渡す
+// 試行回数の制限。$key には "login:メール" のような文字列を渡す
 
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MINUTES = 15;
@@ -22,7 +22,21 @@ function rate_limit_allow(string $key): bool
          RETURNING attempts'
     );
     $stmt->execute([hash('sha256', $key), RATE_LIMIT_WINDOW_MINUTES, RATE_LIMIT_WINDOW_MINUTES]);
-    return (int) $stmt->fetchColumn() <= RATE_LIMIT_MAX;
+    $allowed = (int) $stmt->fetchColumn() <= RATE_LIMIT_MAX;
+
+    // 50回に1回、古い記録と期限切れのトークンを消す（表が増え続けないように）
+    if (random_int(1, 50) === 1) {
+        cleanup_old_records();
+    }
+    return $allowed;
+}
+
+function cleanup_old_records(): void
+{
+    $pdo = db();
+    $pdo->exec("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'");
+    $pdo->exec("DELETE FROM email_verification_tokens WHERE expires_at < now() - interval '1 day'");
+    $pdo->exec("DELETE FROM password_reset_tokens WHERE expires_at < now() - interval '1 day'");
 }
 
 function rate_limit_clear(string $key): void

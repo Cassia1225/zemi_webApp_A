@@ -17,11 +17,6 @@ function normalize_email(string $email): string
     return mb_strtolower(trim($email));
 }
 
-function client_ip(): string
-{
-    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-}
-
 /** パスワードの問題があれば理由を返す。問題なければ null */
 function password_problem(string $password, string $confirm): ?string
 {
@@ -92,15 +87,10 @@ function require_login(): array
 /** API用：未ログインなら401のJSONを返して終了する */
 function require_login_api(): array
 {
+    api_begin();
     $user = current_user();
     if ($user === null) {
-        http_response_code(401);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(
-            ['ok' => false, 'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'ログインしてください']],
-            JSON_UNESCAPED_UNICODE
-        );
-        exit;
+        api_error(401, 'UNAUTHENTICATED', 'ログインしてください。');
     }
     return $user;
 }

@@ -30,6 +30,9 @@ function start_session(): void
 // 想定外のエラーは内容を画面に出さず、サーバーのログに出力する。
 set_exception_handler(function (Throwable $e): void {
     error_log((string) $e);
+    if (function_exists('is_api_request') && is_api_request()) {
+        api_error(500, 'INTERNAL_ERROR', 'エラーが発生しました。時間をおいてもう一度お試しください。');
+    }
     http_response_code(500);
     exit('エラーが発生しました。時間をおいてもう一度お試しください。');
 });
@@ -42,6 +45,7 @@ header('Cache-Control: no-store');
 
 start_session();
 
+require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/rate_limit.php';
