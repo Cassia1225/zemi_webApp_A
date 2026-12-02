@@ -19,13 +19,13 @@
             <label for="music-select">リラックスミュージック：</label>
             <select id="music-select">
                 <!--<option value="none">癒されミュージック</option>-->
-                <option value="../../../assets/music/rain.mp3"> 🌧️ 1.雨の音</option>
-                <option value="../../../assets/music/waves.mp3">🌊 2. 海辺、波の音</option>
-                <option value="../../../assets/music/tanbo.mp3">🌙 3. 秋の夜、虫の声</option>
-                <option value="../../../assets/music/birds.mp3">🐦 4. 鳥のさえずり</option>
-                <option value="../../../assets/music/zattou.mp3">🏙️ 5. 街の雑踏</option>
-                <option value="../../../assets/music/music_1.mp3">🎹 6. ピアノリラックス1</option>
-                <option value="../../../assets/music/music_2.mp3">🎹 7. ピアノリラックス2</option>
+                <option value="/assets/music/rain.mp3"> 🌧️ 1.雨の音</option>
+                <option value="/assets/music/waves.mp3">🌊 2. 海辺、波の音</option>
+                <option value="/assets/music/tanbo.mp3">🌙 3. 秋の夜、虫の声</option>
+                <option value="/assets/music/birds.mp3">🐦 4. 鳥のさえずり</option>
+                <option value="/assets/music/zattou.mp3">🏙️ 5. 街の雑踏</option>
+                <option value="/assets/music/music_1.mp3">🎹 6. ピアノリラックス1</option>
+                <option value="/assets/music/music_2.mp3">🎹 7. ピアノリラックス2</option>
                 
             </select>
             <button id="play-btn" type="button">再生</button>
@@ -39,7 +39,7 @@
             <!-- BGM再生用オーディオ要素 -->
             <audio id="bgm-player" loop></audio>
             <!-- タイマー終了音用オーディオ要素 -->
-            <audio id="alarm-player" src="alarm.mp3"></audio>
+            <!-- 終了の合図は relax.js で音を作って鳴らす（音声ファイルは使わない） -->
         </section>
 
         <hr>
