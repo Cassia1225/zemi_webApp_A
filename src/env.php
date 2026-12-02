@@ -18,9 +18,15 @@ function load_env(string $path): void
     }
 }
 
+// .env の値を先に見て、なければサーバーの環境変数（Render の Environment など）を見る。
+// PHP の設定（variables_order に E がない）によっては、環境変数が $_ENV に入らないため。
 function env(string $key, string $default = ''): string
 {
     $value = $_ENV[$key] ?? '';
+    if ($value === '') {
+        $fromServer = getenv($key);
+        $value = $fromServer === false ? '' : $fromServer;
+    }
     return $value === '' ? $default : $value;
 }
 
