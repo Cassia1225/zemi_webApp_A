@@ -17,21 +17,40 @@ function db_config(): array
     }
     parse_str($parts['query'] ?? '', $query);
 
+    // parse_url() は「:543x」を 543 と読むので、ポートは元の文字列で数字だけかを確かめる
+    $authority = substr($url, strpos($url, '://') + 3);
+    $authority = substr($authority, 0, strcspn($authority, '/?#'));
+    $hostPort = substr($authority, (int) strrpos('@' . $authority, '@'));
+    // IPv6 は [::1]:5432 のように角かっこで囲むので、] より後の : だけをポートの区切りとみなす
+    $afterHost = str_starts_with($hostPort, '[') ? (string) substr($hostPort, (int) strpos($hostPort, ']') + 1) : $hostPort;
+    $rawPort = str_contains($afterHost, ':') ? substr($afterHost, strrpos($afterHost, ':') + 1) : null;
+    if ($rawPort !== null && (!ctype_digit($rawPort) || (int) $rawPort < 1 || (int) $rawPort > 65535)) {
+        throw new RuntimeException('DATABASE_URL のポートを確認してください');
+    }
+
+    // sslmode は書いていなければ require。書いてあるのに形が違うときは、黙って require にせず止める
+    // （verify-full のつもりが証明書の確認なしになるのを防ぐ）
+    $sslmode = array_key_exists('sslmode', $query) ? $query['sslmode'] : 'require';
+    $allowedModes = ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'];
+    if (!is_string($sslmode) || !in_array($sslmode, $allowedModes, true)) {
+        throw new RuntimeException('DATABASE_URL の sslmode を確認してください');
+    }
+
+    $host = strtolower($parts['host']);
     $config = [
-        'host' => strtolower($parts['host']),
-        'port' => $parts['port'] ?? 5432,
+        // PDO には IPv6 を角かっこなしで渡す
+        'host' => str_starts_with($host, '[') ? trim($host, '[]') : $host,
+        'port' => $rawPort === null ? 5432 : (int) $rawPort,
         'dbname' => urldecode(ltrim($parts['path'], '/')),
-        'sslmode' => is_string($query['sslmode'] ?? null) ? $query['sslmode'] : 'require',
+        'sslmode' => $sslmode,
         'user' => urldecode($parts['user'] ?? ''),
         'pass' => urldecode($parts['pass'] ?? ''),
     ];
     // PDO の接続文字列は ; と = で区切る。値にこれらや空白が入ると、別の設定として読まれ、
-    // 表示とは違う DB につながり得るので、使える文字だけを許す
-    $allowedModes = ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'];
-    if (!preg_match('/^[a-z0-9.-]+$/D', $config['host'])
-        || !preg_match('/^[A-Za-z0-9_-]+$/D', $config['dbname'])
-        || !in_array($config['sslmode'], $allowedModes, true)) {
-        throw new RuntimeException('DATABASE_URL のホスト名・DB名・sslmode を確認してください');
+    // 表示とは違う DB につながり得るので、使える文字だけを許す（DB 名は app.dev のような . も可）
+    if (!preg_match('/^(?:[a-z0-9.-]+|[0-9a-f:]+)$/D', $config['host'])
+        || !preg_match('/^[A-Za-z0-9_.-]+$/D', $config['dbname'])) {
+        throw new RuntimeException('DATABASE_URL のホスト名・DB名を確認してください');
     }
     return $config;
 }

@@ -20,6 +20,14 @@ if (is_string($fromProcess) && $fromProcess !== env('DATABASE_URL')) {
     stop('.env の DATABASE_URL が、渡した接続文字列より優先されます。.env のないフォルダで実行してください。中止しました');
 }
 
+// libpq は PGHOSTADDR などの環境変数があると、URL のホスト名と別の場所につなぐことがある。
+// 表示した接続先と実際の接続先がずれないよう、これらが設定されていれば中止する
+foreach (['PGHOSTADDR', 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGSERVICE', 'PGSERVICEFILE', 'PGSYSCONFDIR'] as $name) {
+    if (getenv($name) !== false) {
+        stop("環境変数 {$name} が設定されていると、表示と違う DB につながることがあります。unset {$name} してから実行してください。中止しました");
+    }
+}
+
 // 接続先の表示には、db() が実際に使う値（db_config()）からホスト名・ポート・DB 名だけを出す（パスワードは出さない）
 try {
     $target = db_config();
