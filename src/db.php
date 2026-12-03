@@ -15,6 +15,10 @@ function db_config(): array
     if (!preg_match('#^postgres(?:ql)?://#i', $url) || !is_array($parts) || !isset($parts['host'], $parts['path'])) {
         throw new RuntimeException('DATABASE_URL は postgresql://ユーザー:パスワード@ホスト/DB名 の形にしてください');
     }
+    // parse_url() はタブなどの制御文字を _ に置き換えて通してしまうので、空白・制御文字を含む URL は先に止める
+    if (preg_match('/[\x00-\x20\x7f]/', $url)) {
+        throw new RuntimeException('DATABASE_URL に空白や改行などが入っています');
+    }
     // %ZZ のような崩れたパーセント表記は libpq なら拒否する。こちらでもそのまま値にせず止める
     if (preg_match('/%(?![0-9A-Fa-f]{2})/', $url)) {
         throw new RuntimeException('DATABASE_URL のパーセント表記（%xx）を確認してください');
@@ -83,7 +87,8 @@ function db_config(): array
         // PDO には IPv6 を角かっこなしで渡す
         'host' => $host,
         'port' => $rawPort === null ? 5432 : (int) $rawPort,
-        'dbname' => rawurldecode(ltrim($parts['path'], '/')),
+        // 先頭の区切りの / を 1 文字だけ外す。//app を ltrim で app にすると、/app と読む libpq と食い違う
+        'dbname' => rawurldecode(substr($parts['path'], 1)),
         'sslmode' => $sslmode,
         'channel_binding' => $channelBinding,
         'user' => rawurldecode($parts['user'] ?? ''),
@@ -91,12 +96,12 @@ function db_config(): array
     ];
     // PDO は接続文字列の ; を空白に置き換えて libpq に渡し、libpq は空白で設定を区切る。
     // 値に ; や空白、引用符が入ると別の設定として読まれ、表示とは違う DB につながり得るので、それらを含む値は止める。
-    // = も止める（PDO は接続文字列に user= や password= があると、別に渡したユーザー名・パスワードを使わない）。
+    // = と / も止める（/ は //app のような崩れたパスを防ぐため。PDO は接続文字列に user= や password= があると、別に渡したユーザー名・パスワードを使わない）。
     // DB 名はそれ以外の見える ASCII 文字（app.dev・team$demo・app+test など）を許し、接続文字列では '...' で囲む。
     // PostgreSQL は 64 バイト以上の DB 名を 63 バイトに切り詰めてつなぐので、表示とずれないよう長い名前も止める
     if ((!$isIpv6 && !preg_match('/^[a-z0-9.-]+$/D', $config['host']))
         || !preg_match('/^[\x21-\x7e]+$/D', $config['dbname'])
-        || strpbrk($config['dbname'], ";'\\=") !== false
+        || strpbrk($config['dbname'], ";'\\=/") !== false
         || strlen($config['dbname']) > 63) {
         throw new RuntimeException('DATABASE_URL のホスト名・DB名を確認してください');
     }
