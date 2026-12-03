@@ -20,7 +20,7 @@
 
 ログイン後の時間割はPHP経由でPostgreSQLに保存される。以前のブラウザ保存データがある場合は、DB側に年度がまだないアカウントで「このブラウザの時間割を取り込む」を選べる。
 
-`DATABASE_URL` は `postgresql://ユーザー:パスワード@ホスト:ポート/DB名?sslmode=...&channel_binding=...` の形にする。URL の後ろに付けられるのは `sslmode` と `channel_binding` だけで、`sslrootcert` などほかの引数があると、Web アプリ（ログイン・時間割）も `migrate.php` も接続せずにエラーにする（読み飛ばして TLS の確認が弱まるのを防ぐため）。Neon の接続文字列はそのまま使える。Render などの公開環境の `DATABASE_URL` を変えたときや、この制限が入ったコードを初めて公開するときは、その接続文字列にほかの引数が付いていないことを先に確かめる。
+`DATABASE_URL` は `postgresql://ユーザー:パスワード@ホスト:ポート/DB名?sslmode=...&channel_binding=...` の形にする。URL の後ろに付けられるのは `sslmode` と `channel_binding` だけで、`sslrootcert` などほかの引数があると、Web アプリ（ログイン・時間割）も `migrate.php` も接続せずにエラーにする（読み飛ばして TLS の確認が弱まるのを防ぐため）。Neon の接続文字列はそのまま使える。ただし `channel_binding` を使うには、PHP の `pdo_pgsql` が使う libpq（PostgreSQL のクライアントライブラリ）が 13 以上である必要がある。`php --ri pdo_pgsql` の「PostgreSQL(libpq) Version」で確かめ、12 以下なら PHP の環境を更新する。Render などの公開環境の `DATABASE_URL` を変えたときや、この制限が入ったコードを初めて公開するときは、その接続文字列にほかの引数が付いていないことを先に確かめる。
 
 大学のDBサーバーへ移す場合は PostgreSQL 15 以上と PHP の `pdo_pgsql` 拡張を使用する。PHPの実行環境からDBに接続できることを確認し、大学指定のホスト・ポート・DB名・ユーザー・TLS設定で `DATABASE_URL` を設定する。空のDBでは `php bin/migrate.php` でテーブルを作成する。Neonの既存データも引き継ぐ場合は、別途DBのエクスポート・復元が必要。
 
@@ -63,10 +63,10 @@ cd zemi-migrate && git checkout --detach 控えたコミット番号 && ls sql/
 ```
 
 3. `ls` の結果に、今回足した SQL ファイルがあることを確かめる。`zemi-migrate` がすでにあって `git clone` が失敗したときは、そのフォルダを消してからやり直す（古い `.env` が残っていると、そちらの DB に実行されるため。`migrate.php` も、`.env` と入力した値が違えば中止する）
-4. 接続文字列を画面に出さずに入力して実行する。下のコマンドの「控えたコミット番号」も 1 で控えた 40 文字に置き換える。2 の `git checkout` が失敗して別のコミットのままのときや、フォルダにコミットしていない変更・追加のファイル（`.gitignore` の対象も含む）があるときは、接続文字列を聞く前に中止する（レビューしていないコードや SQL に接続文字列を渡さないため）。コマンド全体の終了ステータスも、表示した終了コードと同じになる。Neon の接続文字列は、プール接続（ホスト名に `-pooler` が入る）ではなく**直接接続**のものを使う。プール接続では、ロック待ちの上限（下の 6）が効く保証がないので、`migrate.php` は中止する
+4. 接続文字列を画面に出さずに入力して実行する。下のコマンドの「控えたコミット番号」も 1 で控えた 40 文字に置き換える。2 の `git checkout` が失敗して別のコミットのままのときや、フォルダにコミットしていない変更・追加のファイル（`.gitignore` の対象も含む）があるときは、接続文字列を聞く前に中止する（レビューしていないコードや SQL に接続文字列を渡さないため）。`git status` 自体が失敗したときも中止する。コマンド全体の終了ステータスも、表示した終了コードと同じになる。Neon の接続文字列は、プール接続（ホスト名に `-pooler` が入る）ではなく**直接接続**のものを使う。プール接続では、ロック待ちの上限（下の 6）が効く保証がないので、`migrate.php` は中止する
 
 ```bash
-if [ "$(git rev-parse HEAD 2>/dev/null)" != "控えたコミット番号" ]; then echo '今のコミットが 1 で控えたものと違うので中止しました'; rc=1; elif [ -n "$(git status --porcelain --untracked-files=all --ignored)" ]; then echo 'コミットしていない変更や追加のファイルがあるので中止しました'; rc=1; else printf '接続文字列: '; if read -rs DATABASE_URL && [ -n "$DATABASE_URL" ]; then echo; export DATABASE_URL; php bin/migrate.php; rc=$?; else echo; echo '入力がなかったので中止しました'; rc=1; fi; unset DATABASE_URL; fi; echo "終了コード: $rc"; [ "$rc" -eq 0 ]
+if [ "$(git rev-parse HEAD 2>/dev/null)" != "控えたコミット番号" ]; then echo '今のコミットが 1 で控えたものと違うので中止しました'; rc=1; elif ! st=$(git status --porcelain --untracked-files=all --ignored); then echo 'フォルダの状態を確かめられないので中止しました'; rc=1; elif [ -n "$st" ]; then echo 'コミットしていない変更や追加のファイルがあるので中止しました'; rc=1; else printf '接続文字列: '; if read -rs DATABASE_URL && [ -n "$DATABASE_URL" ]; then echo; export DATABASE_URL; php bin/migrate.php; rc=$?; else echo; echo '入力がなかったので中止しました'; rc=1; fi; unset DATABASE_URL; fi; echo "終了コード: $rc"; (exit "$rc")
 ```
 
 5. `migrate.php` はまず DB に接続し、SQL の作成先スキーマが `public` かを確かめる（この時点では DB を変更しない。接続できない・`public` でないときは中止）。そのあと「接続先: ホスト名:ポート/DB名（スキーマ: public）」を表示して確認を求める（端末からは `--yes` を付けても必ず聞く）。公開用に実行するときは、Neon の管理画面で公開用のブランチを開き、その直接接続のホスト名・ポート・DB名と同じであることを確かめてから `y` を押す。違えば何も押さずに Enter で中止する。確認できない形（入力をパイプで渡すなど）で実行すると、`--yes` を付けない限り中止する
