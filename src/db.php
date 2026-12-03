@@ -60,7 +60,7 @@ function db_config(): array
     // IPv6 は [::1]:5432 のように角かっこで囲むので、] より後の : だけをポートの区切りとみなす
     $afterHost = str_starts_with($hostPort, '[') ? (string) substr($hostPort, (int) strpos($hostPort, ']') + 1) : $hostPort;
     $rawPort = str_contains($afterHost, ':') ? substr($afterHost, strrpos($afterHost, ':') + 1) : null;
-    if ($rawPort !== null && (!ctype_digit($rawPort) || (int) $rawPort < 1 || (int) $rawPort > 65535)) {
+    if ($rawPort !== null && (!preg_match('/^[0-9]+$/D', $rawPort) || (int) $rawPort < 1 || (int) $rawPort > 65535)) {
         throw new RuntimeException('DATABASE_URL のポートを確認してください');
     }
 
