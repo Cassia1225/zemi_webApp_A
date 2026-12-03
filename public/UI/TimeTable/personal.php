@@ -1,37 +1,21 @@
 <?php
 declare(strict_types=1);
 
+// 本人の時間割の読み込み（GET）と保存（POST）。返し方は src/api.php の形にそろえる
+
 require __DIR__ . '/../../../src/bootstrap.php';
 require __DIR__ . '/../../../src/timetable.php';
 
-function timetable_reply(int $status, array $body): never
-{
-    http_response_code($status);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-    exit;
-}
-
 $userId = (int) require_login_api()['id'];
-$method = $_SERVER['REQUEST_METHOD'];
-if (!in_array($method, ['GET', 'POST'], true)) {
-    header('Allow: GET, POST');
-    timetable_reply(405, ['message' => '対応していない操作です。']);
-}
-
-$token = csrf_token();
-if ($method === 'POST' && !hash_equals($token, $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
-    timetable_reply(403, ['message' => 'ページを再読み込みしてから操作してください。']);
+$method = api_allow_methods('GET', 'POST');
+if ($method === 'POST') {
+    require_csrf();
 }
 
 $pdo = db();
 try {
     if ($method === 'POST') {
-        $body = file_get_contents('php://input', false, null, 0, 8388609);
-        if ($body === false || strlen($body) > 8388608) {
-            timetable_reply(413, ['message' => '送信された時間割が大きすぎます。']);
-        }
-        [$revision, $years, $slots] = timetable_validate(json_decode($body, true, 32, JSON_THROW_ON_ERROR));
+        [$revision, $years, $slots] = timetable_validate(api_json_body(8388608));
     }
 
     $pdo->beginTransaction();
@@ -43,25 +27,25 @@ try {
         $lock->execute([$userId]);
         if ($lock->fetchColumn() === false) {
             $pdo->rollBack();
-            timetable_reply(401, ['message' => 'ログインしてください。']);
+            api_error(401, 'UNAUTHENTICATED', 'ログインしてください。');
         }
     }
     $state = timetable_state($pdo, $userId);
     if ($method === 'POST') {
         if (!hash_equals($state['revision'], $revision)) {
             $pdo->rollBack();
-            timetable_reply(409, ['message' => '別の画面で時間割が更新されました。最新の内容を確認して操作し直してください。']);
+            api_error(409, 'CONFLICT', '別の画面で時間割が更新されました。最新の内容を確認して操作し直してください。');
         }
         timetable_write($pdo, $userId, $state, $years, $slots);
         $state = timetable_state($pdo, $userId);
     }
     $pdo->commit();
-    timetable_reply(200, ['csrfToken' => $token] + $state);
-} catch (InvalidArgumentException | JsonException $error) {
+    api_ok(['csrfToken' => csrf_token()] + $state);
+} catch (InvalidArgumentException $error) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    timetable_reply(422, ['message' => $error instanceof JsonException ? '時間割の形式を確認してください。' : $error->getMessage()]);
+    api_error(422, 'VALIDATION_FAILED', $error->getMessage());
 } catch (Throwable $error) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

@@ -40,6 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = $problem;
     }
 
+    // ハッシュ計算と保存の前に回数を数え、同じメールでの大量登録を止める
+    if ($errors === [] && !rate_limit_allow('register:' . $email)) {
+        $errors[] = '登録の試行回数が多すぎます。しばらくしてからお試しください';
+    }
+
     if ($errors === []) {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = db()->prepare(
