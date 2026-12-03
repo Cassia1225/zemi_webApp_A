@@ -20,9 +20,9 @@ if (is_string($fromProcess) && $fromProcess !== env('DATABASE_URL')) {
     stop('.env の DATABASE_URL が、渡した接続文字列より優先されます。.env のないフォルダで実行してください。中止しました');
 }
 
-// libpq は PGHOSTADDR などの環境変数があると、URL のホスト名と別の場所につなぐことがある。
+// libpq は PGHOSTADDR などの環境変数があると、URL のホスト名と別の場所につないだり、PGOPTIONS で search_path（テーブルを探すスキーマ）を変えたりする。
 // 表示した接続先と実際の接続先がずれないよう、これらが設定されていれば中止する
-foreach (['PGHOSTADDR', 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGSERVICE', 'PGSERVICEFILE', 'PGSYSCONFDIR'] as $name) {
+foreach (['PGHOSTADDR', 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGOPTIONS', 'PGSERVICE', 'PGSERVICEFILE', 'PGSYSCONFDIR'] as $name) {
     if (getenv($name) !== false) {
         stop("環境変数 {$name} が設定されていると、表示と違う DB につながることがあります。unset {$name} してから実行してください。中止しました");
     }
