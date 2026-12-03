@@ -83,7 +83,11 @@ Render の Environment に設定する値：
 | `APP_URL` | 公開 URL（例：`https://xxxx.onrender.com`） |
 | `APP_ENV` | `production`（Cookie を HTTPS 限定にする） |
 
-**初めて公開する前に**、公開用の DB にテーブルを作る。空の DB のまま公開すると、ログイン画面は出ても、ログインや新規登録が 500 になる。上の「公開用 DB に実行する手順」で `php bin/migrate.php` を実行する。
+**初めて公開する前に**、公開用の DB にテーブルを作る。空の DB のまま公開すると、ログイン画面は出ても、ログインや新規登録が 500 になる。上の「SQL を実行する手順」で、公開用の接続文字列を渡して `php bin/migrate.php` を実行する（`.env` のない別のフォルダから実行し、表示された接続先が公開用であることを確かめてから `y` を押す）。
+
+**証明書の確認**：`verify-full` にするときの `sslrootcert` は、実行する環境にある CA ファイルのパスにする。Render（このイメージ）は `/etc/ssl/certs/ca-certificates.crt`、macOS から `migrate.php` を実行するときは `/etc/ssl/cert.pem`。パスにセミコロン（`;`）は使えない（PHP の PDO が区切りとして扱うため）。
+
+**メールは送られない**：Render ではメールを送れないので、登録確認・パスワード再設定のリンクはコンテナ内の `storage/mail.log` に書くだけで、利用者には届かない。発表などで使うときは、確認済みのデモ用アカウントを事前に用意しておく（下の「登録できる人を絞る・デモ用アカウント」）。
 
 手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 8080:10000 --env-file .env -e APP_URL=http://localhost:8080 zemi` → http://localhost:8080 （`.env` の `APP_URL` は `php -S` 用の 8000 番なので、メールのリンクが 8080 番を指すよう `-e` で上書きする）
 
@@ -96,5 +100,5 @@ Render の Environment に設定する値：
 php bin/create_user.php demo1@example.com デモ1   # パスワードは画面に出さずに入力する
 ```
 
-公開用 DB に作るときは、上の「公開用 DB に実行する手順」と同じく `.env` のない別のフォルダから `DATABASE_URL='公開用の接続文字列' php bin/create_user.php …` で実行する。
+公開用 DB に作るときは、上の「SQL を実行する手順」と同じく、`.env` のない別のフォルダで接続文字列を画面に出さずに入力し、`php bin/create_user.php …` を実行する。
 
