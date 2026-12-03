@@ -26,7 +26,8 @@ function db(): PDO
     );
     // sslmode=verify-full のとき、証明書を確かめるための CA ファイルを指定できる
     if (isset($query['sslrootcert']) && is_string($query['sslrootcert']) && $query['sslrootcert'] !== '') {
-        $dsn .= ';sslrootcert=' . $query['sslrootcert'];
+        // 空白を含むパスでも区切られないよう、libpq の書き方で引用符に入れる
+        $dsn .= ";sslrootcert='" . addcslashes($query['sslrootcert'], "'\\") . "'";
     }
 
     $pdo = new PDO($dsn, urldecode($url['user'] ?? ''), urldecode($url['pass'] ?? ''), [
