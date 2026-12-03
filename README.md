@@ -63,10 +63,10 @@ cd zemi-migrate && git checkout --detach 控えたコミット番号 && ls sql/
 ```
 
 3. `ls` の結果に、今回足した SQL ファイルがあることを確かめる。`zemi-migrate` がすでにあって `git clone` が失敗したときは、そのフォルダを消してからやり直す（古い `.env` が残っていると、そちらの DB に実行されるため。`migrate.php` も、`.env` と入力した値が違えば中止する）
-4. 接続文字列を画面に出さずに入力して実行する。Neon の接続文字列は、プール接続（ホスト名に `-pooler` が入る）ではなく**直接接続**のものを使う。プール接続では、ロック待ちの上限（下の 6）が効く保証がないので、`migrate.php` は中止する
+4. 接続文字列を画面に出さずに入力して実行する。下のコマンドの「控えたコミット番号」も 1 で控えた 40 文字に置き換える。2 の `git checkout` が失敗して別のコミットのままだと、接続文字列を聞く前に中止する。Neon の接続文字列は、プール接続（ホスト名に `-pooler` が入る）ではなく**直接接続**のものを使う。プール接続では、ロック待ちの上限（下の 6）が効く保証がないので、`migrate.php` は中止する
 
 ```bash
-printf '接続文字列: '; if read -rs DATABASE_URL && [ -n "$DATABASE_URL" ]; then echo; export DATABASE_URL; php bin/migrate.php; rc=$?; else echo; echo '入力がなかったので中止しました'; rc=1; fi; unset DATABASE_URL; echo "終了コード: $rc"
+if [ "$(git rev-parse HEAD 2>/dev/null)" != "控えたコミット番号" ]; then echo '今のコミットが 1 で控えたものと違うので中止しました'; rc=1; else printf '接続文字列: '; if read -rs DATABASE_URL && [ -n "$DATABASE_URL" ]; then echo; export DATABASE_URL; php bin/migrate.php; rc=$?; else echo; echo '入力がなかったので中止しました'; rc=1; fi; unset DATABASE_URL; fi; echo "終了コード: $rc"
 ```
 
 5. `migrate.php` はまず DB に接続し、SQL の作成先スキーマが `public` かを確かめる（この時点では DB を変更しない。接続できない・`public` でないときは中止）。そのあと「接続先: ホスト名:ポート/DB名（スキーマ: public）」を表示して確認を求める（端末からは `--yes` を付けても必ず聞く）。公開用に実行するときは、Neon の管理画面で公開用のブランチを開き、その直接接続のホスト名・ポート・DB名と同じであることを確かめてから `y` を押す。違えば何も押さずに Enter で中止する。確認できない形（入力をパイプで渡すなど）で実行すると、`--yes` を付けない限り中止する

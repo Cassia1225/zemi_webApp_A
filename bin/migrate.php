@@ -39,6 +39,12 @@ if (str_contains($target['host'], '-pooler')) {
     stop('プール接続（-pooler）ではなく、Neon の直接接続の接続文字列を使ってください。中止しました');
 }
 
+$files = glob(__DIR__ . '/../sql/*.sql');
+// 対象が 0 件なのに終了コード 0 だと、--yes の自動実行で「適用できた」と誤解するので失敗にする
+if ($files === false || $files === []) {
+    stop('sql/ に実行する SQL ファイルがありません。フォルダとコミットを確かめてください。中止しました');
+}
+
 // sql/*.sql はスキーマ名を書かずにテーブルを作るので、作られる先は search_path の先頭（current_schema()）で決まる。
 // 接続ロールに別の search_path が設定されていると、アプリから見えないスキーマに作られても成功扱いになるので、
 // 実行前に接続して public であることを確かめる（この問い合わせは DB を変更しない）
@@ -69,7 +75,7 @@ if (stream_isatty(STDIN)) {
 // 5 秒待ってもロックが取れなければ失敗させ、時間をおいてやり直す
 db()->exec("SET lock_timeout = '5s'");
 
-foreach (glob(__DIR__ . '/../sql/*.sql') as $file) {
+foreach ($files as $file) {
     db()->exec(file_get_contents($file));
     echo '実行しました: ' . basename($file) . PHP_EOL;
 }

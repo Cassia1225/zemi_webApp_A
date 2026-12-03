@@ -19,6 +19,11 @@ function db_config(): array
     if (preg_match('/[\x00-\x20\x7f]/', $url)) {
         throw new RuntimeException('DATABASE_URL に空白や改行などが入っています');
     }
+    // # 以降は parse_url() が fragment として分け、ここでは検証も使用もしない。そこに書いた sslmode などが
+    // 黙って無視されないよう、# を含む URL は止める（パスワードの # は %23 と書く）
+    if (str_contains($url, '#')) {
+        throw new RuntimeException('DATABASE_URL に # が入っています。パスワードなどの # は %23 と書いてください');
+    }
     // %ZZ のような崩れたパーセント表記は libpq なら拒否する。こちらでもそのまま値にせず止める
     if (preg_match('/%(?![0-9A-Fa-f]{2})/', $url)) {
         throw new RuntimeException('DATABASE_URL のパーセント表記（%xx）を確認してください');
@@ -104,6 +109,12 @@ function db_config(): array
         || strpbrk($config['dbname'], ";'\\=/") !== false
         || strlen($config['dbname']) > 63) {
         throw new RuntimeException('DATABASE_URL のホスト名・DB名を確認してください');
+    }
+    // %00 を戻すと NUL 文字になり、PDO は NUL より前だけを使うので、入力と実際の値がずれる。復号後の NUL は止める
+    foreach ([$config['user'], $config['pass'], $config['dbname'], ...array_values($query)] as $value) {
+        if (str_contains((string) $value, "\0")) {
+            throw new RuntimeException('DATABASE_URL に %00 が入っています');
+        }
     }
     return $config;
 }
