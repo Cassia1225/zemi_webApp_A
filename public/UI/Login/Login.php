@@ -16,11 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $email = normalize_email(post_string('email'));
     $password = post_string('password');
-    $limitKey = 'login:' . $email . ':' . client_ip();
+    // Render などでは REMOTE_ADDR が利用者の IP にならないため、メール単位で数える
+    $limitKey = 'login:' . $email;
 
     // 成功時に取り消すので、照合の前に試行を記録する
     if (!rate_limit_allow($limitKey)) {
-        $errors[] = 'ログインの試行回数が多すぎます。しばらくしてからお試しください';
+        $errors[] = 'ログインの試行回数が多すぎます。15分ほど待つか、「パスワードを忘れた場合」から再設定してください';
     } else {
         $user = find_user_by_email($email);
         // メールが存在しないときもハッシュ照合を行い、応答時間の差を減らす
