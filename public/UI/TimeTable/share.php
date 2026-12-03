@@ -15,6 +15,11 @@ $user = require_login_api();
 $userId = (int) $user['id'];
 $method = api_allow_methods('GET', 'POST');
 $action = $_GET['action'] ?? '';
+if ($method === 'POST') {
+    require_csrf();
+}
+$csrfToken = csrf_token();
+api_release_session();
 $pdo = db();
 
 /** 相手探しの回数制限（共有用IDの総当たり対策）。1人15分に20回まで */
@@ -44,7 +49,7 @@ function share_target(PDO $pdo, mixed $value, bool $limited, int $userId): array
 if ($method === 'GET') {
     switch ($action) {
         case 'list':
-            api_ok(['myShareId' => $user['public_share_id'], 'csrfToken' => csrf_token()] + share_lists($pdo, $userId));
+            api_ok(['myShareId' => $user['public_share_id'], 'csrfToken' => $csrfToken] + share_lists($pdo, $userId));
         case 'lookup':
             $target = share_target($pdo, $_GET['id'] ?? null, true, $userId);
             if ((int) $target['id'] === $userId) {
@@ -64,7 +69,6 @@ if ($method === 'GET') {
     api_error(404, 'NOT_FOUND', '対応していない操作です。');
 }
 
-require_csrf();
 $body = api_json_body();
 switch ($action) {
     case 'add':

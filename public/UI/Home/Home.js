@@ -3,31 +3,48 @@ const content = document.getElementById("content");
 const home = document.getElementById("home");
 const frames = {};
 
+// 画面ID（URL の # に残す値）。src/auth.php の APP_SCREENS と合わせる
+const SCREENS = [...buttons].map(button => button.dataset.screen).filter(Boolean);
+
+function showScreen(button) {
+  const src = button.dataset.src;
+
+  // 選択したボタンを強調する
+  buttons.forEach(otherButton => {
+    otherButton.classList.toggle("active", otherButton === button);
+  });
+
+  // 初めて開く画面なら、作成して保存する
+  if (src && !frames[src]) {
+    const iframe = document.createElement("iframe");
+    iframe.src = src;
+    iframe.title = button.textContent;
+    frames[src] = iframe;
+    content.append(iframe);
+  }
+
+  // Homeと各画面の表示を切り替える
+  home.hidden = Boolean(src);
+
+  for (const frameSrc in frames) {
+    frames[frameSrc].hidden = frameSrc !== src;
+  }
+
+  // 今の画面を # に残し、再読み込みやログイン後に同じ画面へ戻れるようにする。
+  // 履歴は増やさない（iframe の中の戻る操作と混ざらないように）
+  const hash = button.dataset.screen ? `#${button.dataset.screen}` : "";
+  if (location.hash !== hash) {
+    history.replaceState(null, "", location.pathname + location.search + hash);
+  }
+}
+
 buttons.forEach(button => {
-  button.onclick = () => {
-    const src = button.dataset.src;
-
-    // 選択したボタンを強調する
-    buttons.forEach(otherButton => {
-      otherButton.classList.toggle("active", otherButton === button);
-    });
-
-    // 初めて開く画面なら、作成して保存する
-    if (src && !frames[src]) {
-      const iframe = document.createElement("iframe");
-      iframe.src = src;
-      frames[src] = iframe;
-      content.append(iframe);
-    }
-
-    // Homeと各画面の表示を切り替える
-    home.hidden = Boolean(src);
-
-    for (const frameSrc in frames) {
-      frames[frameSrc].hidden = frameSrc !== src;
-    }
-  };
+  button.onclick = () => showScreen(button);
 });
 
-// 最初はHomeを表示する
-buttons[0].click();
+// # の画面ID が一覧にあればその画面を、なければ Home を開く
+const screen = decodeURIComponent(location.hash.slice(1));
+const first = SCREENS.includes(screen)
+  ? [...buttons].find(button => button.dataset.screen === screen)
+  : buttons[0];
+showScreen(first);
