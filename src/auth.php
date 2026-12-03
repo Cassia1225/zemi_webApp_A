@@ -17,11 +17,6 @@ function normalize_email(string $email): string
     return mb_strtolower(trim($email));
 }
 
-function client_ip(): string
-{
-    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-}
-
 /** パスワードの問題があれば理由を返す。問題なければ null */
 function password_problem(string $password, string $confirm): ?string
 {
@@ -35,6 +30,27 @@ function password_problem(string $password, string $confirm): ?string
         return '確認用のパスワードが一致しません';
     }
     return null;
+}
+
+/** 時間割共有用のID（12文字）。紛らわしい文字を除く */
+function new_share_id(): string
+{
+    $chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    $id = '';
+    for ($i = 0; $i < 12; $i++) {
+        $id .= $chars[random_int(0, strlen($chars) - 1)];
+    }
+    return $id;
+}
+
+function invite_required(): bool
+{
+    return env('INVITE_CODE') !== '';
+}
+
+function invite_code_matches(string $code): bool
+{
+    return hash_equals(env('INVITE_CODE'), trim($code));
 }
 
 function find_user_by_email(string $email): ?array
@@ -92,15 +108,10 @@ function require_login(): array
 /** API用：未ログインなら401のJSONを返して終了する */
 function require_login_api(): array
 {
+    api_begin();
     $user = current_user();
     if ($user === null) {
-        http_response_code(401);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(
-            ['ok' => false, 'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'ログインしてください']],
-            JSON_UNESCAPED_UNICODE
-        );
-        exit;
+        api_error(401, 'UNAUTHENTICATED', 'ログインしてください。');
     }
     return $user;
 }
