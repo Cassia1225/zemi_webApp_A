@@ -13,18 +13,18 @@ function stop(string $message): never
     exit(1);
 }
 
-// .env は環境変数より優先される。別の値を渡したつもりで .env の DB に実行してしまうのを防ぐ
+// .env は環境変数より優先される。別の値を渡したつもりで .env の DB に実行してしまうのを防ぐ。
+// 空の値を渡したとき（入力に失敗したときなど）も、.env があれば中止する
 $fromProcess = getenv('DATABASE_URL');
-if (is_string($fromProcess) && $fromProcess !== '' && $fromProcess !== env('DATABASE_URL')) {
+if (is_string($fromProcess) && $fromProcess !== env('DATABASE_URL')) {
     stop('.env の DATABASE_URL が、渡した接続文字列より優先されます。.env のないフォルダで実行してください。中止しました');
 }
 
-// 接続先の表示には、正しい形の URL から取り出したホスト名と DB 名だけを使う（パスワードを画面に出さない）
-$url = env('DATABASE_URL');
-$target = parse_url($url);
-if (!preg_match('#^postgres(?:ql)?://#i', $url) || !is_array($target) || !isset($target['host'], $target['path'])
-    || trim($target['path'], '/') === '') {
-    stop('DATABASE_URL は postgresql://ユーザー:パスワード@ホスト/DB名 の形で渡してください。中止しました');
+// 接続先の表示には、db() が実際に使う値（db_config()）からホスト名・ポート・DB 名だけを出す（パスワードは出さない）
+try {
+    $target = db_config();
+} catch (RuntimeException $e) {
+    stop($e->getMessage() . '。中止しました');
 }
 // Neon のプール接続（ホスト名に -pooler が入る）では、SET lock_timeout が次の SQL に引き継がれる保証がない
 if (str_contains($target['host'], '-pooler')) {
@@ -32,7 +32,7 @@ if (str_contains($target['host'], '-pooler')) {
 }
 
 // 実際に接続するポートも表示する（ホストと DB 名が同じでポートだけ違う接続先を見分けるため）
-echo '接続先: ' . $target['host'] . ':' . ($target['port'] ?? 5432) . $target['path'] . PHP_EOL;
+echo '接続先: ' . $target['host'] . ':' . $target['port'] . '/' . $target['dbname'] . PHP_EOL;
 if (stream_isatty(STDIN)) {
     // 端末からは --yes があっても必ず聞く
     echo 'この DB に実行しますか？ [y/N]: ';
