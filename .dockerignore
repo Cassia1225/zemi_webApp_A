@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+storage
+assets
+UI
+README.md
+Dockerfile
+.dockerignore
