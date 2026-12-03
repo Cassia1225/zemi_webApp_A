@@ -39,8 +39,20 @@ if (str_contains($target['host'], '-pooler')) {
     stop('プール接続（-pooler）ではなく、Neon の直接接続の接続文字列を使ってください。中止しました');
 }
 
+// sql/*.sql はスキーマ名を書かずにテーブルを作るので、作られる先は search_path の先頭（current_schema()）で決まる。
+// 接続ロールに別の search_path が設定されていると、アプリから見えないスキーマに作られても成功扱いになるので、
+// 実行前に接続して public であることを確かめる（この問い合わせは DB を変更しない）
+try {
+    $schema = db()->query('SELECT current_schema()')->fetchColumn();
+} catch (PDOException $e) {
+    stop('接続できませんでした（' . $e->getMessage() . '）。中止しました');
+}
+if ($schema !== 'public') {
+    stop('SQL の作成先スキーマが public ではありません（' . var_export($schema, true) . '）。接続ロールの search_path を確かめてください。中止しました');
+}
+
 // 実際に接続するポートも表示する（ホストと DB 名が同じでポートだけ違う接続先を見分けるため）
-echo '接続先: ' . $target['host'] . ':' . $target['port'] . '/' . $target['dbname'] . PHP_EOL;
+echo '接続先: ' . $target['host'] . ':' . $target['port'] . '/' . $target['dbname'] . '（スキーマ: public）' . PHP_EOL;
 if (stream_isatty(STDIN)) {
     // 端末からは --yes があっても必ず聞く
     echo 'この DB に実行しますか？ [y/N]: ';

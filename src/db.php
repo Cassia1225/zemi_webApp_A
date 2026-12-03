@@ -15,6 +15,10 @@ function db_config(): array
     if (!preg_match('#^postgres(?:ql)?://#i', $url) || !is_array($parts) || !isset($parts['host'], $parts['path'])) {
         throw new RuntimeException('DATABASE_URL は postgresql://ユーザー:パスワード@ホスト/DB名 の形にしてください');
     }
+    // %ZZ のような崩れたパーセント表記は libpq なら拒否する。こちらでもそのまま値にせず止める
+    if (preg_match('/%(?![0-9A-Fa-f]{2})/', $url)) {
+        throw new RuntimeException('DATABASE_URL のパーセント表記（%xx）を確認してください');
+    }
     // parse_str() は max_input_vars を超えた引数を黙って捨てる（後ろの sslmode が消え得る）ので、自分で分ける
     $query = [];
     foreach (explode('&', $parts['query'] ?? '') as $pair) {
@@ -31,6 +35,13 @@ function db_config(): array
             throw new RuntimeException('DATABASE_URL の引数 ' . $key . ' が重複しています');
         }
         $query[$key] = rawurldecode($value);
+    }
+    // sslrootcert などは libpq では TLS の検証方法を変えるが、ここでは PDO に渡さない。
+    // 黙って捨てると検証が弱まり得るので、扱える引数（sslmode・channel_binding）以外は止める
+    foreach (array_keys($query) as $key) {
+        if (!in_array($key, ['sslmode', 'channel_binding'], true)) {
+            throw new RuntimeException('DATABASE_URL の引数 ' . $key . ' には対応していません。sslmode と channel_binding だけにしてください');
+        }
     }
 
     // parse_url() は「:543x」を 543 と読むので、ポートは元の文字列で数字だけかを確かめる
@@ -80,11 +91,12 @@ function db_config(): array
     ];
     // PDO は接続文字列の ; を空白に置き換えて libpq に渡し、libpq は空白で設定を区切る。
     // 値に ; や空白、引用符が入ると別の設定として読まれ、表示とは違う DB につながり得るので、それらを含む値は止める。
+    // = も止める（PDO は接続文字列に user= や password= があると、別に渡したユーザー名・パスワードを使わない）。
     // DB 名はそれ以外の見える ASCII 文字（app.dev・team$demo・app+test など）を許し、接続文字列では '...' で囲む。
     // PostgreSQL は 64 バイト以上の DB 名を 63 バイトに切り詰めてつなぐので、表示とずれないよう長い名前も止める
     if ((!$isIpv6 && !preg_match('/^[a-z0-9.-]+$/D', $config['host']))
         || !preg_match('/^[\x21-\x7e]+$/D', $config['dbname'])
-        || strpbrk($config['dbname'], ";'\\") !== false
+        || strpbrk($config['dbname'], ";'\\=") !== false
         || strlen($config['dbname']) > 63) {
         throw new RuntimeException('DATABASE_URL のホスト名・DB名を確認してください');
     }
