@@ -45,5 +45,11 @@ Render の Environment に設定する値：
 | `APP_URL` | 公開 URL（例：`https://xxxx.onrender.com`） |
 | `APP_ENV` | `production`（Cookie を HTTPS 限定にする） |
 
-手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 8080:10000 --env-file .env zemi` → http://localhost:8080
+**初めて公開する前に**、公開用の DB にテーブルを作る。空の DB のまま公開すると、ログイン画面は出ても、ログインや新規登録が 500 になる。自分の PC で公開用の接続文字列を指定して実行する：
+
+```sh
+DATABASE_URL='（公開用 Neon の接続文字列）' php bin/migrate.php
+```
+
+手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 8080:10000 --env-file .env -e APP_URL=http://localhost:8080 zemi` → http://localhost:8080 （`.env` の `APP_URL` は `php -S` 用の 8000 番なので、メールのリンクが 8080 番を指すよう `-e` で上書きする）
 
