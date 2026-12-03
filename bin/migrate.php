@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // sql/ の中のファイルを名前順に実行する： php bin/migrate.php
-// 端末から実行すると接続先を表示して確認を求める。自動で実行するときだけ --yes を付ける。
+// 端末から実行すると接続先を表示して確認を求める。端末でない（自動で実行する）ときだけ --yes で確認を省ける。
 
 require __DIR__ . '/../src/env.php';
 require __DIR__ . '/../src/db.php';
@@ -22,7 +22,8 @@ if (is_string($fromProcess) && $fromProcess !== '' && $fromProcess !== env('DATA
 // 接続先の表示には、正しい形の URL から取り出したホスト名と DB 名だけを使う（パスワードを画面に出さない）
 $url = env('DATABASE_URL');
 $target = parse_url($url);
-if (!preg_match('#^postgres(?:ql)?://#i', $url) || !is_array($target) || !isset($target['host'], $target['path'])) {
+if (!preg_match('#^postgres(?:ql)?://#i', $url) || !is_array($target) || !isset($target['host'], $target['path'])
+    || trim($target['path'], '/') === '') {
     stop('DATABASE_URL は postgresql://ユーザー:パスワード@ホスト/DB名 の形で渡してください。中止しました');
 }
 // Neon のプール接続（ホスト名に -pooler が入る）では、SET lock_timeout が次の SQL に引き継がれる保証がない
@@ -30,14 +31,16 @@ if (str_contains($target['host'], '-pooler')) {
     stop('プール接続（-pooler）ではなく、Neon の直接接続の接続文字列を使ってください。中止しました');
 }
 
-echo '接続先: ' . $target['host'] . $target['path'] . PHP_EOL;
-if (in_array('--yes', $argv, true)) {
-    echo '--yes が指定されたので、確認せずに実行します' . PHP_EOL;
-} elseif (stream_isatty(STDIN)) {
+// 実際に接続するポートも表示する（ホストと DB 名が同じでポートだけ違う接続先を見分けるため）
+echo '接続先: ' . $target['host'] . ':' . ($target['port'] ?? 5432) . $target['path'] . PHP_EOL;
+if (stream_isatty(STDIN)) {
+    // 端末からは --yes があっても必ず聞く
     echo 'この DB に実行しますか？ [y/N]: ';
     if (strtolower(trim((string) fgets(STDIN))) !== 'y') {
         stop('中止しました');
     }
+} elseif (in_array('--yes', $argv, true)) {
+    echo '--yes が指定されたので、確認せずに実行します' . PHP_EOL;
 } else {
     stop('確認できないので中止しました。端末から実行するか、--yes を付けてください');
 }
