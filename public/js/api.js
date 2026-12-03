@@ -1,0 +1,35 @@
+/* 機能画面（iframe の中）から PHP の API を呼ぶ共通処理。
+   返し方：成功 {ok: true, data}、失敗 {ok: false, error: {code, message, fields}}（src/api.php） */
+
+const LOGIN_PAGE = '/UI/Login/Login.php';
+
+/** API を呼び、成功なら data を返す。失敗なら status・code・fields 付きの Error を投げる */
+async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
+  const options = { method, headers: { Accept: 'application/json' } };
+  if (body !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken;
+
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw Object.assign(new Error('通信できませんでした。接続を確認してください。'), { status: 0 });
+  }
+  const result = await response.json().catch(() => null);
+
+  // ログインが切れたら、iframe ではなく画面全体をログイン画面へ移す
+  if (response.status === 401) {
+    window.top.location.href = LOGIN_PAGE;
+    throw Object.assign(new Error('ログインしてください。'), { status: 401, code: 'UNAUTHENTICATED' });
+  }
+  if (!response.ok || !result || result.ok !== true) {
+    const error = result?.error ?? {};
+    throw Object.assign(new Error(error.message ?? '処理できませんでした。時間をおいてもう一度お試しください。'), {
+      status: response.status, code: error.code, fields: error.fields ?? {},
+    });
+  }
+  return result.data;
+}
