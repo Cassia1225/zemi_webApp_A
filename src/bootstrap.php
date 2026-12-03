@@ -6,6 +6,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/env.php';
 
+// サーバーの設定に関係なく、日付は日本時間で扱う（未設定だと UTC になる）
+date_default_timezone_set('Asia/Tokyo');
+
 const SESSION_IDLE_SECONDS = 2 * 60 * 60; // 無操作2時間でログアウト
 
 function start_session(): void
@@ -33,6 +36,7 @@ set_exception_handler(function (Throwable $e): void {
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
+header("Content-Security-Policy: frame-ancestors 'self'"); // Home 以外のサイトの iframe に入れさせない
 header('Referrer-Policy: no-referrer'); // URL内のトークンを外部へ渡さない
 header('Cache-Control: no-store');
 
