@@ -2,21 +2,44 @@
 declare(strict_types=1);
 
 // sql/ の中のファイルを名前順に実行する： php bin/migrate.php
+// 端末から実行すると接続先を表示して確認を求める。自動で実行するときだけ --yes を付ける。
 
 require __DIR__ . '/../src/env.php';
 require __DIR__ . '/../src/db.php';
 
-// 開発用と公開用を取り違えないよう、実行前に接続先を表示して確かめてもらう。
-// 端末から実行したときだけ聞く（自動実行では聞かない）
-$target = parse_url(env('DATABASE_URL'));
-$label = ($target['host'] ?? '?') . ($target['path'] ?? '');
-echo '接続先: ' . $label . PHP_EOL;
-if (stream_isatty(STDIN)) {
+function stop(string $message): never
+{
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+}
+
+// .env は環境変数より優先される。別の値を渡したつもりで .env の DB に実行してしまうのを防ぐ
+$fromProcess = getenv('DATABASE_URL');
+if (is_string($fromProcess) && $fromProcess !== '' && $fromProcess !== env('DATABASE_URL')) {
+    stop('.env の DATABASE_URL が、渡した接続文字列より優先されます。.env のないフォルダで実行してください。中止しました');
+}
+
+// 接続先の表示には、正しい形の URL から取り出したホスト名と DB 名だけを使う（パスワードを画面に出さない）
+$url = env('DATABASE_URL');
+$target = parse_url($url);
+if (!preg_match('#^postgres(?:ql)?://#i', $url) || !is_array($target) || !isset($target['host'], $target['path'])) {
+    stop('DATABASE_URL は postgresql://ユーザー:パスワード@ホスト/DB名 の形で渡してください。中止しました');
+}
+// Neon のプール接続（ホスト名に -pooler が入る）では、SET lock_timeout が次の SQL に引き継がれる保証がない
+if (str_contains($target['host'], '-pooler')) {
+    stop('プール接続（-pooler）ではなく、Neon の直接接続の接続文字列を使ってください。中止しました');
+}
+
+echo '接続先: ' . $target['host'] . $target['path'] . PHP_EOL;
+if (in_array('--yes', $argv, true)) {
+    echo '--yes が指定されたので、確認せずに実行します' . PHP_EOL;
+} elseif (stream_isatty(STDIN)) {
     echo 'この DB に実行しますか？ [y/N]: ';
     if (strtolower(trim((string) fgets(STDIN))) !== 'y') {
-        echo '中止しました' . PHP_EOL;
-        exit(1);
+        stop('中止しました');
     }
+} else {
+    stop('確認できないので中止しました。端末から実行するか、--yes を付けてください');
 }
 
 // 公開中のアプリがテーブルを使っている間に実行しても、ロック待ちで長く止めないようにする。
