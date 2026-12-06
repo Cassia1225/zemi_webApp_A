@@ -90,5 +90,5 @@ Render の Environment に設定する値：
 
 **メールは送られない**：Render ではメールを送れないので、登録確認・パスワード再設定のリンクはコンテナ内の `storage/mail.log` に書くだけで、利用者には届かない。発表などで使うときは、確認済みのデモ用アカウントを事前に用意しておく。
 
-手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 8080:10000 --env-file .env -e APP_URL=http://localhost:8080 zemi` → http://localhost:8080 （`.env` の `APP_URL` は `php -S` 用の 8000 番なので、メールのリンクが 8080 番を指すよう `-e` で上書きする）
+手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 127.0.0.1:8080:10000 --env-file .env -e APP_URL=http://localhost:8080 zemi` → http://localhost:8080 （`.env` の `APP_URL` は `php -S` 用の 8000 番なので、メールのリンクが 8080 番を指すよう `-e` で上書きする。`127.0.0.1:` を付けるのは、同じネットワークのほかの端末から開けないようにするため）。`--env-file` は値を囲む引用符を外さないので、`.env` の値は `DATABASE_URL=postgresql://...` のように引用符なしで書く（PHP の読み込みは引用符を外すが、Docker では引用符まで値になり、接続文字列の確認で止まる）
 
