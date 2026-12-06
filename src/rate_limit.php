@@ -24,9 +24,14 @@ function rate_limit_allow(string $key): bool
     $stmt->execute([hash('sha256', $key), RATE_LIMIT_WINDOW_MINUTES, RATE_LIMIT_WINDOW_MINUTES]);
     $allowed = (int) $stmt->fetchColumn() <= RATE_LIMIT_MAX;
 
-    // 50回に1回、古い記録と期限切れのトークンを消す（表が増え続けないように）
+    // 50回に1回、1日より古い記録と、期限から1日過ぎたトークンを消す（表が増え続けないように）
+    // 掃除に失敗しても、ログインや登録そのものは止めない
     if (random_int(1, 50) === 1) {
-        cleanup_old_records();
+        try {
+            cleanup_old_records();
+        } catch (Throwable $e) {
+            error_log('cleanup_old_records: ' . $e->getMessage());
+        }
     }
     return $allowed;
 }

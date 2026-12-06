@@ -32,10 +32,8 @@ function api_ok(mixed $data = null, int $status = 200): never
 /** @param array<string,string> $fields 入力欄ごとのエラー文 */
 function api_error(int $status, string $code, string $message, array $fields = []): never
 {
-    $error = ['code' => $code, 'message' => $message];
-    if ($fields !== []) {
-        $error['fields'] = $fields;
-    }
+    // fields は入力欄ごとのエラー。ないときも {} を返して形をそろえる
+    $error = ['code' => $code, 'message' => $message, 'fields' => (object) $fields];
     api_send($status, ['ok' => false, 'error' => $error]);
 }
 

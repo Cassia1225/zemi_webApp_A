@@ -29,6 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->commit();
 
         if ($row !== null) {
+            // 他人の試行でログイン制限がかかっていても、本人がメールで再設定したら解除する
+            $email = db()->prepare('SELECT email FROM users WHERE id = ?');
+            $email->execute([$row['user_id']]);
+            rate_limit_clear('login:' . (string) $email->fetchColumn());
             flash('パスワードを変更しました。ログインしてください');
             redirect('/UI/Login/Login.php');
         }
