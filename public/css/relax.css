@@ -191,7 +191,7 @@ a:hover {
     }
 
     /* BGM選択と再生ボタンを縦に並べて押しやすく */
-    section:first-of-type {
+    section:first-of-type:not([hidden]) {
         display: flex;
         flex-direction: column;
         align-items: center;
