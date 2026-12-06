@@ -43,7 +43,8 @@ buttons.forEach(button => {
 });
 
 // # の画面ID が一覧にあればその画面を、なければ Home を開く
-const screen = decodeURIComponent(location.hash.slice(1));
+// 画面ID は英小文字だけなので、デコードせずにそのまま一覧と照合する（不正な % でも止まらない）
+const screen = location.hash.slice(1);
 const first = SCREENS.includes(screen)
   ? [...buttons].find(button => button.dataset.screen === screen)
   : buttons[0];

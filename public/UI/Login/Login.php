@@ -5,10 +5,17 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../../src/bootstrap.php';
 
-// 戻り先は画面 ID だけを受け取る（URL は受け取らない）
+// 戻り先は画面 ID だけを受け取る（URL は受け取らない）。
+// 制限にかかってパスワード再設定を挟んでも戻れるよう、受け取った画面 ID はセッションにも残す
 $next = screen_id($_POST['next'] ?? $_GET['next'] ?? null);
+if ($next !== null) {
+    $_SESSION['login_next'] = $next;
+} else {
+    $next = screen_id($_SESSION['login_next'] ?? null);
+}
 
 if (current_user() !== null) {
+    unset($_SESSION['login_next']);
     redirect(home_url($next));
 }
 
@@ -45,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
             }
             login_user($user);
+            unset($_SESSION['login_next']);
             redirect(home_url($next));
         }
     }
