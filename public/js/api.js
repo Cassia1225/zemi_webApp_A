@@ -30,7 +30,7 @@ async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
   if (!response.ok || !result || result.ok !== true) {
     const error = result?.error ?? {};
     throw Object.assign(new Error(error.message ?? '処理できませんでした。時間をおいてもう一度お試しください。'), {
-      status: response.status, code: error.code, fields: error.fields ?? {},
+      status: response.status, code: error.code ?? 'UNKNOWN_ERROR', fields: error.fields ?? {},
     });
   }
   return result.data;
