@@ -73,3 +73,22 @@ set +x +e 2>/dev/null; if [ "$(git rev-parse HEAD 2>/dev/null)" != "控えたコ
 6. `終了コード: 0` と、全ファイルの「実行しました」が出たことを確かめる。0 以外なら main に取り込まず、エラーの内容をチームに共有する。`lock timeout` のエラーは、公開中のアプリがテーブルを使っていて 5 秒待っても順番が来なかったという意味なので、時間をおいてやり直す
 
 接続文字列はコマンドの文字列に書かないので、シェルの履歴に残らない。終わったら `zemi-migrate` のフォルダは消してよい。
+
+## 公開（Render）
+
+`Dockerfile` で動かす（Render の Web サービスで「Docker」を選ぶ）。`public/` だけを公開し、すべての応答（静的な `.html` も含む）に `X-Frame-Options`・`Content-Security-Policy: frame-ancestors 'self'`・`nosniff`・`Referrer-Policy` を付ける。アクセスログにはクエリ文字列を残さない（確認用トークンなどがログに入らないように）。
+
+Render の Environment に設定する値：
+
+| 名前 | 値 |
+| --- | --- |
+| `DATABASE_URL` | 公開用の Neon ブランチの接続文字列（Neon の画面に出るものをそのまま使う。付けられる引数は `sslmode` と `channel_binding` だけ） |
+| `APP_URL` | 公開 URL（例：`https://xxxx.onrender.com`） |
+| `APP_ENV` | `production`（Cookie を HTTPS 限定にする） |
+
+**初めて公開する前に**、公開用の DB にテーブルを作る。空の DB のまま公開すると、ログイン画面は出ても、ログインや新規登録が 500 になる。上の「SQL を実行する手順」で、公開用の接続文字列を渡して `php bin/migrate.php` を実行する（`.env` のない別のフォルダから実行し、表示された接続先が公開用であることを確かめてから `y` を押す）。
+
+**メールは送られない**：Render ではメールを送れないので、登録確認・パスワード再設定のリンクはコンテナ内の `storage/mail.log` に書くだけで、利用者には届かない。発表などで使うときは、確認済みのデモ用アカウントを事前に用意しておく。
+
+手元で同じ環境を試すとき：`docker build -t zemi .` → `docker run --rm -p 127.0.0.1:8080:10000 --env-file .env -e APP_URL=http://localhost:8080 zemi` → http://localhost:8080 （`.env` の `APP_URL` は `php -S` 用の 8000 番なので、メールのリンクが 8080 番を指すよう `-e` で上書きする。`127.0.0.1:` を付けるのは、同じネットワークのほかの端末から開けないようにするため）。`--env-file` は値を囲む引用符を外さないので、`.env` の値は `DATABASE_URL=postgresql://...` のように引用符なしで書く（PHP の読み込みは引用符を外すが、Docker では引用符まで値になり、接続文字列の確認で止まる）
+
