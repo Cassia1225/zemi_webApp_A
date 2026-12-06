@@ -28,7 +28,8 @@ $user = require_login();
 <main>
   <nav>
     <button>Home</button>
-    <button data-src="./../TimeTable/timetable.html">時間割</button>
+    <!-- 時間割の HTML・JS を変えたら ?v= を上げる（古いキャッシュを使わせない） -->
+    <button data-src="./../TimeTable/timetable.html?v=2">時間割</button>
     <button data-src="./../Relux/relax.html">休憩</button>
     <button data-src="./../Data_Transfer/transfer.html">転送</button>
     <button data-src="./../Setting/settings.html">設定</button>
