@@ -70,6 +70,8 @@
                     <button id="timer-start-btn" type="button" onclick="toggleTimer()">スタート</button>
                     <button type="button" onclick="resetTimer()">リセット</button>
                 </div>
+                <!-- 再読み込み後は、画面を一度操作しないと終了音が鳴らないブラウザがあるため -->
+                <button id="timer-sound-btn" type="button" hidden>終了音を有効にする</button>
             </div>
         </section>
 
@@ -101,6 +103,7 @@
     </main>
 
     <!-- JavaScript ロジックの読み込み -->
-    <script src="relax.js"></script>
+    <!-- relax.js を変えたら ?v= を上げる（古い JS と新しい HTML が混ざらないように） -->
+    <script src="relax.js?v=2"></script>
 </body>
 </html>

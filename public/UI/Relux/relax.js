@@ -58,45 +58,68 @@ function stopSound() {
    残り時間は「終了予定時刻 − 今」で計算する。1秒ずつ減らす方式だと、
    画面を切り替えて裏に回ったときにタイマーが遅れるため。
    状態は localStorage に保存し、再読み込みしても続きから表示する。
+   別のタブで操作したときは storage イベントで同じ状態にそろえる。
 ------------------------------------------------------------- */
 const TIMER_KEY = 'relax:timer';
 let totalSeconds = 0;       // 設定した時間
-let pausedSeconds = 0;      // 止めているときの残り時間
+let pausedMs = 0;           // 止めているときの残り時間（ミリ秒。表示のときだけ秒に丸める）
 let endAt = null;           // 動いているときの終了予定時刻（ミリ秒）。止めているときは null
 let tickTimer = null;
+let audioCtx = null;        // 終了音用。利用者の操作の中で作らないと鳴らないブラウザがある
 
 const timerDisplay = document.getElementById('timer-display');
 const timerStartBtn = document.getElementById('timer-start-btn');
+const soundBtn = document.getElementById('timer-sound-btn');
 
-function remainingSeconds() {
-    if (endAt === null) return pausedSeconds;
-    return Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+function remainingMs() {
+    if (endAt === null) return pausedMs;
+    return Math.max(0, endAt - Date.now());
 }
 
 function saveTimer() {
     try {
-        localStorage.setItem(TIMER_KEY, JSON.stringify({ totalSeconds, pausedSeconds, endAt }));
+        localStorage.setItem(TIMER_KEY, JSON.stringify({ totalSeconds, pausedMs, endAt }));
     } catch (e) { /* 保存できなくてもタイマーは動かす */ }
 }
 
+function loadSaved() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(TIMER_KEY));
+        if (!saved || !Number.isFinite(saved.totalSeconds) || saved.totalSeconds <= 0) return null;
+        let ms = saved.totalSeconds * 1000;
+        if (Number.isFinite(saved.pausedMs)) ms = saved.pausedMs;
+        else if (Number.isFinite(saved.pausedSeconds)) ms = saved.pausedSeconds * 1000; // 前の版の保存形式
+        return { totalSeconds: saved.totalSeconds, pausedMs: ms, endAt: Number.isFinite(saved.endAt) ? saved.endAt : null };
+    } catch (e) {
+        return null; // 壊れた保存内容は無視する
+    }
+}
+
 function updateDisplay() {
-    const left = remainingSeconds();
+    const left = Math.ceil(remainingMs() / 1000);
     const mins = Math.floor(left / 60);
     const secs = left % 60;
     timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     timerStartBtn.textContent = endAt === null ? 'スタート' : '一時停止';
+    // 動いているのに音を有効にできていないときだけ、有効にするボタンを出す
+    if (soundBtn) soundBtn.hidden = !(endAt !== null && !audioReady());
 }
 
 function tick() {
-    updateDisplay();
-    if (endAt !== null && remainingSeconds() <= 0) {
+    if (endAt !== null && remainingMs() <= 0) {
+        // 別のタブが同じタイマーを先に終わらせていたら、こちらでは鳴らさない。
+        // 別のタブが新しいタイマーを始めていたら、それを上書きしない
+        const saved = loadSaved();
+        const mine = saved !== null && saved.endAt === endAt;
         stopTicking();
         endAt = null;
-        pausedSeconds = 0;
-        saveTimer();
-        updateDisplay();
-        playAlarm();
+        pausedMs = 0;
+        if (mine) {
+            saveTimer();
+            playAlarm();
+        }
     }
+    updateDisplay();
 }
 
 function startTicking() {
@@ -112,7 +135,7 @@ function stopTicking() {
 function setTimer(minutes) {
     stopTicking();
     totalSeconds = minutes * 60;
-    pausedSeconds = totalSeconds;
+    pausedMs = totalSeconds * 1000;
     endAt = null;
     document.getElementById('custom-time').value = '';
     saveTimer();
@@ -125,13 +148,14 @@ function setCustomTimer(minutes) {
 }
 
 function toggleTimer() {
+    unlockAudio();
     if (endAt !== null) pauseTimer();
     else startTimer();
 }
 
 function startTimer() {
-    if (endAt !== null || pausedSeconds <= 0) return;
-    endAt = Date.now() + pausedSeconds * 1000;
+    if (endAt !== null || pausedMs <= 0) return;
+    endAt = Date.now() + pausedMs;
     saveTimer();
     startTicking();
     updateDisplay();
@@ -139,7 +163,7 @@ function startTimer() {
 
 function pauseTimer() {
     if (endAt === null) return;
-    pausedSeconds = remainingSeconds();
+    pausedMs = remainingMs();
     endAt = null;
     stopTicking();
     saveTimer();
@@ -149,15 +173,29 @@ function pauseTimer() {
 function resetTimer() {
     stopTicking();
     endAt = null;
-    pausedSeconds = totalSeconds;
+    pausedMs = totalSeconds * 1000;
     saveTimer();
+    updateDisplay();
+}
+
+function audioReady() {
+    return audioCtx !== null && audioCtx.state === 'running';
+}
+
+/** 利用者の操作（クリック・キー入力）の中で呼び、終了音を鳴らせるようにする */
+function unlockAudio() {
+    try {
+        if (audioCtx === null) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume().then(updateDisplay, () => {});
+    } catch (e) { /* 音を鳴らせない環境では表示だけ */ }
     updateDisplay();
 }
 
 /** 終了の合図。音声ファイルを使わず、ブラウザで短い音を3回鳴らす */
 function playAlarm() {
     try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx === null) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = audioCtx;
         [0, 0.4, 0.8].forEach(offset => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -171,21 +209,39 @@ function playAlarm() {
     } catch (e) { /* 音を鳴らせない環境では表示だけ */ }
 }
 
+/** 保存していた状態を使う。終了予定を過ぎていたら「終わった」として扱い、音は鳴らさない */
+function applySaved(saved) {
+    stopTicking();
+    totalSeconds = saved.totalSeconds;
+    pausedMs = saved.pausedMs;
+    endAt = saved.endAt;
+    if (endAt !== null && endAt <= Date.now()) {
+        endAt = null;
+        pausedMs = 0;
+        saveTimer();
+    }
+    if (endAt !== null) startTicking();
+    updateDisplay();
+}
+
 /** 保存していた状態を戻す。なければ3分にする */
 function restoreTimer() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(TIMER_KEY));
-        if (saved && Number.isFinite(saved.totalSeconds) && saved.totalSeconds > 0) {
-            totalSeconds = saved.totalSeconds;
-            pausedSeconds = Number.isFinite(saved.pausedSeconds) ? saved.pausedSeconds : totalSeconds;
-            endAt = Number.isFinite(saved.endAt) ? saved.endAt : null;
-            updateDisplay();
-            if (endAt !== null) startTicking();
-            return;
-        }
-    } catch (e) { /* 壊れた保存内容は無視する */ }
-    setTimer(3);
+    const saved = loadSaved();
+    if (saved) applySaved(saved);
+    else setTimer(3);
 }
+
+// 別のタブで開始・停止・リセットしたら、このタブも同じ状態にする
+window.addEventListener('storage', (e) => {
+    if (e.key !== TIMER_KEY) return;
+    const saved = loadSaved();
+    if (saved) applySaved(saved);
+});
+
+// 画面のどこかを一度操作すれば、終了音を鳴らせるようにする
+document.addEventListener('pointerdown', unlockAudio, { once: true });
+document.addEventListener('keydown', unlockAudio, { once: true });
+if (soundBtn) soundBtn.addEventListener('click', unlockAudio);
 
 /* -------------------------------------------------------------
    3. メモ消去処理
