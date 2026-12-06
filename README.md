@@ -9,7 +9,7 @@
 
 ## 起動方法（ログイン・時間割）
 
- 1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。
+ 1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。Neon の「Connect」画面で **Connection pooling をオフ**にした直接接続の文字列を使う（ホスト名に `-pooler` が入っていないもの）。`bin/migrate.php` はプール接続を受け付けない
  2. `php bin/migrate.php` でテーブルを作る
  3. `php -S localhost:8000 -t public` で起動し、http://localhost:8000 を開く
 
@@ -19,6 +19,8 @@
 ### 時間割の保存先
 
 ログイン後の時間割はPHP経由でPostgreSQLに保存される。以前のブラウザ保存データがある場合は、DB側に年度がまだないアカウントで「このブラウザの時間割を取り込む」を選べる。
+
+`DATABASE_URL` は `postgresql://ユーザー:パスワード@ホスト:ポート/DB名?sslmode=...&channel_binding=...` の形にする。URL の後ろに付けられるのは `sslmode` と `channel_binding` だけで、`sslrootcert` などほかの引数があると、Web アプリ（ログイン・時間割）も `migrate.php` も接続せずにエラーにする（読み飛ばして TLS の確認が弱まるのを防ぐため）。Neon の接続文字列はそのまま使える。ただし `channel_binding` を使うには、PHP の `pdo_pgsql` が使う libpq（PostgreSQL のクライアントライブラリ）が 13 以上である必要がある。`php --ri pdo_pgsql` の「PostgreSQL(libpq) Version」で確かめ、12 以下なら PHP の環境を更新する。Render などの公開環境の `DATABASE_URL` を変えたときや、この制限が入ったコードを初めて公開するときは、その接続文字列にほかの引数が付いていないことを先に確かめる。
 
 大学のDBサーバーへ移す場合は PostgreSQL 15 以上と PHP の `pdo_pgsql` 拡張を使用する。PHPの実行環境からDBに接続できることを確認し、大学指定のホスト・ポート・DB名・ユーザー・TLS設定で `DATABASE_URL` を設定する。空のDBでは `php bin/migrate.php` でテーブルを作成する。Neonの既存データも引き継ぐ場合は、別途DBのエクスポート・復元が必要。
 
@@ -37,7 +39,8 @@ main に取り込む前に公開用 DB へ入れるのは、**今公開中のコ
 
 - テーブルの追加は入れてよい
 - 列の追加は、`NULL` を許す列か、`DEFAULT` が固定の値（`0`、`''`、`false` など）の列だけにする。既定値のない `NOT NULL` 列を足すと、公開中のコードの `INSERT` がその列に値を渡さず失敗する
-- テーブル全体を書き直す変更は先に入れない。たとえば `DEFAULT clock_timestamp()` や `DEFAULT gen_random_uuid()` のように行ごとに値が変わる既定値の列の追加、列の型の変更がこれに当たる。書き直しの間はテーブルが使えず、公開中のアプリが待たされる
+- 既存の行を全部書き直す・全部確かめる変更は先に入れない。行ごとに値が変わる既定値（`DEFAULT clock_timestamp()`、`DEFAULT gen_random_uuid()` など）の列の追加、列の型の変更、`CHECK`・`NOT NULL`・外部キーの制約の追加がこれに当たる。その間はテーブルのロックが続き、公開中のアプリが待たされる（`lock_timeout` はロックを取るまでの待ち時間しか制限しない）
+- `migrate.php` は**今までの SQL も毎回実行する**。今回の SQL がテーブルの追加だけでも、既存の `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`（`002`・`004`）が列があっても毎回テーブルのロックを取る。ロックは一瞬で済むが、そのテーブルを長く使っている処理があると待ちが出るので、利用者が少ない時間に実行する。`lock_timeout` の 5 秒は、ロックを 1 回取るごとに待つ上限
 - 入れる前に、Render の管理画面（Events）で**今公開中のコミット**を確かめる。開発用の DB にその SQL を入れた状態で、そのコミットのコードを動かし、読み込みと保存ができることを確かめる（main と公開中の版がずれていることがあるため）
 
 列やテーブルの**名前の変更・削除は、ここに書いた手順では入れない**。公開中のコードが古い名前を読んでいるので先に入れると公開版が止まり、利用者の更新を新しい列へ移す手順も別に要る。必要になったら、入れる前にチームで相談して手順を決める。
@@ -48,7 +51,7 @@ main に取り込む前に公開用 DB へ入れるのは、**今公開中のコ
 
 `.env` の値は、コマンドで渡した環境変数より優先される。開発用の `.env` を公開用に書き換えると、同じフォルダで動いている開発サーバーまで公開用 DB につながり、開発中の保存・削除が公開データに届く。そのため、`.env` を書き換えずに、`.env` のない別のフォルダから実行する。
 
-1. SQL を入れたコミットを push し、そのコミットの番号（`git log -1 --format=%H` で出る40文字）を控える。まだコミットしていない変更は実行されない
+1. SQL を入れたコミットを push し、そのコミットの番号（`git log -1 --format=%H` で出る40文字）を控える。まだコミットしていない変更は使わない（下の実行コマンドは、フォルダに未コミットの変更があると中止する）。**公開用の DB に実行するときは、そのコミットまでの PR のレビューが済んでいることを先に確かめる**（`migrate.php` や `src/` のコードにも公開用の接続文字列が渡るため、レビュー前のコードに渡さない）
 2. 別のフォルダに取り出し、そのコミットに固定する。後で誰かがブランチを更新しても、確かめていないコードに接続文字列を渡さないため
 
 ```bash
@@ -60,13 +63,13 @@ cd zemi-migrate && git checkout --detach 控えたコミット番号 && ls sql/
 ```
 
 3. `ls` の結果に、今回足した SQL ファイルがあることを確かめる。`zemi-migrate` がすでにあって `git clone` が失敗したときは、そのフォルダを消してからやり直す（古い `.env` が残っていると、そちらの DB に実行されるため。`migrate.php` も、`.env` と入力した値が違えば中止する）
-4. 接続文字列を画面に出さずに入力して実行する。Neon の接続文字列は、プール接続（ホスト名に `-pooler` が入る）ではなく**直接接続**のものを使う。プール接続では、ロック待ちの上限（下の 6）が効く保証がないので、`migrate.php` は中止する
+4. 接続文字列を画面に出さずに入力して実行する。下のコマンドの「控えたコミット番号」も 1 で控えた 40 文字に置き換える。2 の `git checkout` が失敗して別のコミットのままのときや、フォルダにコミットしていない変更・追加のファイル（`.gitignore` の対象も含む）があるときは、接続文字列を聞く前に中止する（レビューしていないコードや SQL に接続文字列を渡さないため）。`git status` 自体が失敗したときや、`core.ignoreStat` などで `git status` が編集を見落とす印（assume-unchanged・skip-worktree）の付いたファイルがあるときも中止する。コマンド全体の終了ステータスも、表示した終了コードと同じになる。Neon の接続文字列は、プール接続（ホスト名に `-pooler` が入る）ではなく**直接接続**のものを使う。プール接続では、ロック待ちの上限（下の 6）が効く保証がないので、`migrate.php` は中止する
 
 ```bash
-printf '接続文字列: '; read -rs DATABASE_URL; echo; export DATABASE_URL; php bin/migrate.php; rc=$?; unset DATABASE_URL; echo "終了コード: $rc"
+set +x +e 2>/dev/null; if [ "$(git rev-parse HEAD 2>/dev/null)" != "控えたコミット番号" ]; then echo '今のコミットが 1 で控えたものと違うので中止しました'; rc=1; elif ! lf=$(git ls-files -v) || printf '%s\n' "$lf" | grep -q '^[a-zS]'; then echo 'git status が編集を見落とす印（assume-unchanged・skip-worktree）の付いたファイルがあるか、確かめられないので中止しました'; rc=1; elif ! st=$(git status --porcelain --untracked-files=all --ignored); then echo 'フォルダの状態を確かめられないので中止しました'; rc=1; elif [ -n "$st" ]; then echo 'コミットしていない変更や追加のファイルがあるので中止しました'; rc=1; else printf '接続文字列: '; if read -rs DATABASE_URL && [ -n "$DATABASE_URL" ]; then echo; export DATABASE_URL; if php bin/migrate.php; then rc=0; else rc=$?; fi; else echo; echo '入力がなかったので中止しました'; rc=1; fi; unset DATABASE_URL; fi; echo "終了コード: $rc"; (exit "$rc")
 ```
 
-5. `migrate.php` は最初に「接続先: ホスト名/DB名」を表示して確認を求める。公開用に実行するときは、Neon の管理画面で公開用のブランチを開き、その直接接続のホスト名・DB名と同じであることを確かめてから `y` を押す。違えば何も押さずに Enter で中止する。確認できない形（入力をパイプで渡すなど）で実行すると、`--yes` を付けない限り中止する
+5. `migrate.php` はまず DB に接続し、SQL の作成先スキーマが `public` かを確かめる（この時点では DB を変更しない。接続できない・`public` でないときは中止）。そのあと「接続先: ホスト名:ポート/DB名（スキーマ: public）」を表示して確認を求める（端末からは `--yes` を付けても必ず聞く）。公開用に実行するときは、Neon の管理画面で公開用のブランチを開き、その直接接続のホスト名・ポート・DB名と同じであることを確かめてから `y` を押す。違えば何も押さずに Enter で中止する。確認できない形（入力をパイプで渡すなど）で実行すると、`--yes` を付けない限り中止する
 6. `終了コード: 0` と、全ファイルの「実行しました」が出たことを確かめる。0 以外なら main に取り込まず、エラーの内容をチームに共有する。`lock timeout` のエラーは、公開中のアプリがテーブルを使っていて 5 秒待っても順番が来なかったという意味なので、時間をおいてやり直す
 
 接続文字列はコマンドの文字列に書かないので、シェルの履歴に残らない。終わったら `zemi-migrate` のフォルダは消してよい。
@@ -79,13 +82,11 @@ Render の Environment に設定する値：
 
 | 名前 | 値 |
 | --- | --- |
-| `DATABASE_URL` | 公開用の Neon ブランチの接続文字列。証明書まで確かめるなら末尾を `?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt` にする |
+| `DATABASE_URL` | 公開用の Neon ブランチの接続文字列（Neon の画面に出るものをそのまま使う。付けられる引数は `sslmode` と `channel_binding` だけ） |
 | `APP_URL` | 公開 URL（例：`https://xxxx.onrender.com`） |
 | `APP_ENV` | `production`（Cookie を HTTPS 限定にする） |
 
 **初めて公開する前に**、公開用の DB にテーブルを作る。空の DB のまま公開すると、ログイン画面は出ても、ログインや新規登録が 500 になる。上の「SQL を実行する手順」で、公開用の接続文字列を渡して `php bin/migrate.php` を実行する（`.env` のない別のフォルダから実行し、表示された接続先が公開用であることを確かめてから `y` を押す）。
-
-**証明書の確認**：`verify-full` にするときの `sslrootcert` は、実行する環境にある CA ファイルのパスにする。Render（このイメージ）は `/etc/ssl/certs/ca-certificates.crt`、macOS から `migrate.php` を実行するときは `/etc/ssl/cert.pem`。パスにセミコロン（`;`）は使えない（PHP の PDO が区切りとして扱うため）。
 
 **メールは送られない**：Render ではメールを送れないので、登録確認・パスワード再設定のリンクはコンテナ内の `storage/mail.log` に書くだけで、利用者には届かない。発表などで使うときは、確認済みのデモ用アカウントを事前に用意しておく。
 
