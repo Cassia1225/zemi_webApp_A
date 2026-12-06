@@ -25,14 +25,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // session_version を増やして、他の端末のログインも無効にする
             $pdo->prepare('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?')
                 ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
+            // 他人の試行でログイン制限がかかっていても、本人がメールで再設定したら解除する（同じトランザクションで確定する）
+            $email = $pdo->prepare('SELECT email FROM users WHERE id = ?');
+            $email->execute([$row['user_id']]);
+            rate_limit_clear('login:' . (string) $email->fetchColumn());
         }
         $pdo->commit();
 
         if ($row !== null) {
-            // 他人の試行でログイン制限がかかっていても、本人がメールで再設定したら解除する
-            $email = db()->prepare('SELECT email FROM users WHERE id = ?');
-            $email->execute([$row['user_id']]);
-            rate_limit_clear('login:' . (string) $email->fetchColumn());
             flash('パスワードを変更しました。ログインしてください');
             redirect('/UI/Login/Login.php');
         }

@@ -38,10 +38,11 @@ function rate_limit_allow(string $key): bool
 
 function cleanup_old_records(): void
 {
+    // 1回で消すのは各表 500 行まで（認証の応答を遅らせないため）。残りは次の回に消す
     $pdo = db();
-    $pdo->exec("DELETE FROM rate_limits WHERE window_start < now() - interval '1 day'");
-    $pdo->exec("DELETE FROM email_verification_tokens WHERE expires_at < now() - interval '1 day'");
-    $pdo->exec("DELETE FROM password_reset_tokens WHERE expires_at < now() - interval '1 day'");
+    $pdo->exec("DELETE FROM rate_limits WHERE ctid IN (SELECT ctid FROM rate_limits WHERE window_start < now() - interval '1 day' LIMIT 500)");
+    $pdo->exec("DELETE FROM email_verification_tokens WHERE ctid IN (SELECT ctid FROM email_verification_tokens WHERE expires_at < now() - interval '1 day' LIMIT 500)");
+    $pdo->exec("DELETE FROM password_reset_tokens WHERE ctid IN (SELECT ctid FROM password_reset_tokens WHERE expires_at < now() - interval '1 day' LIMIT 500)");
 }
 
 function rate_limit_clear(string $key): void

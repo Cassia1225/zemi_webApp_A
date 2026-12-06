@@ -16,14 +16,16 @@ async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
   try {
     response = await fetch(url, options);
   } catch {
-    throw Object.assign(new Error('通信できませんでした。接続を確認してください。'), { status: 0 });
+    throw Object.assign(new Error('通信できませんでした。接続を確認してください。'), { status: 0, code: 'NETWORK_ERROR', fields: {} });
   }
   const result = await response.json().catch(() => null);
 
   // ログインが切れたら、iframe ではなく画面全体をログイン画面へ移す
   if (response.status === 401) {
     window.top.location.href = LOGIN_PAGE;
-    throw Object.assign(new Error('ログインしてください。'), { status: 401, code: 'UNAUTHENTICATED' });
+    throw Object.assign(new Error('ログインしてください。'), {
+      status: 401, code: result?.error?.code ?? 'UNAUTHENTICATED', fields: result?.error?.fields ?? {},
+    });
   }
   if (!response.ok || !result || result.ok !== true) {
     const error = result?.error ?? {};
