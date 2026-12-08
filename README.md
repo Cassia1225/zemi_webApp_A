@@ -11,7 +11,7 @@
 
  1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。Neon の「Connect」画面で **Connection pooling をオフ**にした直接接続の文字列を使う（ホスト名に `-pooler` が入っていないもの）。`bin/migrate.php` はプール接続を受け付けない
  2. `php bin/migrate.php` でテーブルを作る
- 3. `php -S localhost:8000 -t public` で起動し、http://localhost:8000 を開く
+ 3. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Render と同じ保護ヘッダーを付ける）
 
 `public/` の中だけがブラウザから見える。`.env` や `src/` を `public/` に入れないこと。
 確認メールはまだ送信されず、`storage/mail.log` に書き出される。

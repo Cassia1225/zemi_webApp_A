@@ -32,6 +32,22 @@ function password_problem(string $password, string $confirm): ?string
     return null;
 }
 
+// Home の中で開ける画面の ID。ログイン後の戻り先はこの一覧からだけ組み立てる（M4）。
+// URL をそのまま信じると、よそのサイトへ飛ばす踏み台にされるため。Home の data-screen と合わせる。
+const APP_SCREENS = ['timetable', 'relax'];
+
+/** 戻り先の画面 ID を確かめる。一覧にないものは null */
+function screen_id(mixed $value): ?string
+{
+    return is_string($value) && in_array($value, APP_SCREENS, true) ? $value : null;
+}
+
+/** ログイン後に開く URL。画面 ID は Home.js が # から読み取って開く */
+function home_url(?string $screen = null): string
+{
+    return '/UI/Home/index.php' . ($screen === null ? '' : '#' . $screen);
+}
+
 function find_user_by_email(string $email): ?array
 {
     $stmt = db()->prepare('SELECT * FROM users WHERE email = ?');

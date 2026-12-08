@@ -2,6 +2,22 @@
    返し方：成功 {ok: true, data}、失敗 {ok: false, error: {code, message, fields}}（src/api.php） */
 
 const LOGIN_PAGE = '/UI/Login/Login.php';
+// 各画面は <script src="/js/api.js" data-screen="画面ID"> で読み込む（ID は src/auth.php の APP_SCREENS）
+const SCREEN_ID = document.currentScript?.dataset.screen ?? '';
+
+// URL から直接開かれたとき（親の Home がないとき）は、Home の中で開き直す
+if (window.top === window && SCREEN_ID) {
+  location.replace(`/UI/Home/index.php#${encodeURIComponent(SCREEN_ID)}`);
+}
+
+/** Home が今表示している画面 ID。読めなければこの画面の ID（値の確認はサーバーの screen_id() がする） */
+function currentScreen() {
+  try {
+    const hash = window.top.location.hash.slice(1);
+    if (/^[a-z]+$/.test(hash)) return hash;
+  } catch { /* 読めないときはこの画面の ID */ }
+  return SCREEN_ID;
+}
 
 /** API を呼び、成功なら data を返す。失敗なら status・code・fields 付きの Error を投げる */
 async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
@@ -21,8 +37,10 @@ async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
   const result = await response.json().catch(() => null);
 
   // ログインが切れたら、iframe ではなく画面全体をログイン画面へ移す
+  // 戻り先は、通信した画面ではなく Home が今表示している画面（# の値）にする
   if (response.status === 401) {
-    window.top.location.href = LOGIN_PAGE;
+    const next = currentScreen();
+    window.top.location.href = LOGIN_PAGE + (next ? `?next=${encodeURIComponent(next)}` : '');
     throw Object.assign(new Error('ログインしてください。'), {
       status: 401, code: result?.error?.code ?? 'UNAUTHENTICATED', fields: result?.error?.fields ?? {},
     });

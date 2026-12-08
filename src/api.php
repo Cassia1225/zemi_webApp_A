@@ -55,6 +55,17 @@ function api_json_body(int $maxBytes = 65536): array
     return $data;
 }
 
+/**
+ * 認証と CSRF の確認が終わったら呼ぶ。セッションのロックを外し、同じ人の別の画面（iframe）の
+ * リクエストを待たせない（M9。転送のように時間のかかる処理で効く）。これ以降 $_SESSION を変えても保存されない。
+ */
+function api_release_session(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+}
+
 /** 許可したメソッド以外は 405 で終了する */
 function api_allow_methods(string ...$methods): string
 {
