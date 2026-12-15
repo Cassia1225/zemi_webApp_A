@@ -2,6 +2,11 @@
     box-sizing: border-box;
 }
 
+:root {
+    --center-margin: 0 auto;
+    --primary-color: #fff;
+}
+
 body {
     margin: 0;
     min-height: 100vh;
@@ -11,14 +16,14 @@ body {
     font-family: sans-serif;
     line-height: 1.6;
     background: #333;
-    color: #fff;
+    color: var(--primary-color);
 }
 
 .auth-card {
     width: 100%;
     max-width: 400px;
     padding: 24px;
-    border: 2px solid #fff;
+    border: 2px solid var(--primary-color);
 }
 
 .app-name {
@@ -56,7 +61,7 @@ button {
 }
 
 a {
-    color: #fff;
+    color: var(--primary-color);
 }
 
 .links {
@@ -70,7 +75,7 @@ a {
 
 .notice {
     padding: 10px;
-    background: #fff;
+    background: var(--primary-color);
     color: #333;
 }
 
