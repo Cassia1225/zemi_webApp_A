@@ -1,5 +1,5 @@
 # Render（Docker の Web サービス）で動かすためのイメージ。手元でも docker build で同じ環境を作れる
-FROM php:8.3-apache
+FROM php:8.5-apache
 
 # PostgreSQL へ接続する拡張（pdo_pgsql）を入れる
 RUN apt-get update \
