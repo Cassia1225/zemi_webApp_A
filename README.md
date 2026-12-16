@@ -16,6 +16,21 @@
 `public/` の中だけがブラウザから見える。`.env` や `src/` を `public/` に入れないこと。
 確認メールはまだ送信されず、`storage/mail.log` に書き出される。
 
+### Docker で起動する場合（PHP を入れなくてよい）
+
+PHP の版や `pdo_pgsql` の設定を各自でそろえなくてよいように、Docker でも起動できる。中身は公開用（Render）と同じ `Dockerfile` なので、PHP の版・拡張・Apache の設定が全員と本番で同じになる。
+
+1. Docker Desktop を入れる（Windows では WSL2 も必要）
+2. 上の手順 1 と同じく `.env` を作る（`APP_URL` は `http://localhost:8000` のまま）
+3. リポジトリ直下で `docker compose up --build` を実行し、http://localhost:8000 を開く
+4. テーブルを作るときは、起動した状態で別の端末から `docker compose exec web php bin/migrate.php`
+5. 止めるときは `Ctrl+C`、または `docker compose down`
+
+- 手元のフォルダをそのままコンテナで使うので、ファイルを保存してブラウザを再読み込みすれば反映される（作り直しは不要）。`Dockerfile` を変えたときだけ `--build` を付けて起動し直す
+- エラーの原因（ログ）は `docker compose up` を実行した端末に出る。別の端末からは `docker compose logs -f web`
+- 確認メールは `docker compose exec web cat storage/mail.log` で見る（手元の `storage/` ではなく、Docker の中に保存される）
+- `.env` は Docker でも各自が作る。Docker で防げるのは PHP の環境の違いだけで、接続文字列の誤り（プール接続など）は防げない
+
 ### 時間割の保存先
 
 ログイン後の時間割はPHP経由でPostgreSQLに保存される。以前のブラウザ保存データがある場合は、DB側に年度がまだないアカウントで「このブラウザの時間割を取り込む」を選べる。

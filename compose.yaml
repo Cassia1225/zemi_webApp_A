@@ -1,0 +1,16 @@
+# 手元での開発用（Render では使わない。Render は Dockerfile だけを使う）
+# 起動：docker compose up --build → http://localhost:8000
+# 手元のフォルダをそのままコンテナに見せるので、ファイルを保存してブラウザを再読み込みすれば反映される
+services:
+  web:
+    build: .
+    ports:
+      - "8000:10000" # 手元の 8000 番 → コンテナの 10000 番（Dockerfile の PORT）
+    volumes:
+      - ./:/var/www/html # 手元のコード（.env も含む）をそのまま使う
+      # メールログ（storage/mail.log）の置き場。手元のフォルダだと、PC によってはコンテナ側から書き込めないため別に用意する
+      # 見るとき：docker compose exec web cat storage/mail.log
+      - storage:/var/www/html/storage
+
+volumes:
+  storage:
