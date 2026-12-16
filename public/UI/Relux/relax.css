@@ -1,6 +1,6 @@
 @charset "UTF-8";
 
-/* 全体設定（目に優しい白基調・柔らかいフォント・中央寄せ） */
+/* 全体設定（目に優しい白基調・柔らかいフォント） */
 * {
     box-sizing: border-box;
     margin: 0;
@@ -9,19 +9,14 @@
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background-color: #fcfcf9;
-    color: #333333;
+    background-color: #fcfcf9; /* 眩しくない柔らかいオフホワイト */
+    color: #333333;           /* 強い純黒を避けたダークグレー */
     line-height: 1.6;
     padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 100vh;
 }
 
 /* ヘッダー */
 header {
-    text-align: center;
     margin-bottom: 20px;
 }
 
@@ -31,21 +26,14 @@ header h1 {
     color: #222222;
 }
 
-/* メインコンテナ */
-main {
-    width: 100%;
-    max-width: 580px;
-}
-
 /* 各セクション・区切り線 */
 section {
     margin-bottom: 16px;
-    text-align: center;
 }
 
 hr {
     border: none;
-    border-top: 1px solid #d8d8cf;
+    border-top: 1px solid #b7b790; /* 目立たない薄い区切り線 */
     margin: 20px 0;
 }
 
@@ -57,8 +45,7 @@ label, span {
 
 /* ドロップダウン（select） */
 select {
-    max-width: 100%;
-    padding: 5px 10px;
+    padding: 3px 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
     background-color: #ffffff;
@@ -72,9 +59,9 @@ select:focus {
     border-color: #888;
 }
 
-/* ボタン */
+/* ボタン（標準ボタンの見た目をベースに少しだけ柔らかく） */
 button {
-    padding: 5px 14px;
+    padding: 3px 12px;
     border: 1px solid #b5b5b0;
     border-radius: 4px;
     background-color: #f4f4f0;
@@ -100,7 +87,6 @@ button:active {
 #volume-container {
     margin-top: 10px;
     display: flex;
-    justify-content: center;
     align-items: center;
     gap: 8px;
 }
@@ -110,12 +96,10 @@ button:active {
     cursor: pointer;
 }
 
-/* 2. 休憩時間タイマー・アラーム選択 */
-section > div:first-child,
-.alarm-select-group {
+/* 2. 休憩時間タイマー */
+section > div:first-child {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     align-items: center;
     gap: 6px;
     margin-bottom: 12px;
@@ -123,9 +107,6 @@ section > div:first-child,
 
 #timer-box {
     margin-top: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
 }
 
 #timer-display {
@@ -138,24 +119,23 @@ section > div:first-child,
 
 #timer-box div {
     display: flex;
-    justify-content: center;
-    gap: 8px;
+    gap: 6px;
 }
 
 /* 3. イライラを書き出すMEMO */
 #memo-wrapper {
-    margin: 8px auto;
+    margin: 8px 0;
 }
 
 #memo-input {
     width: 100%;
     max-width: 500px;
-    padding: 10px;
+    padding: 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
     background-color: #ffffff;
     color: #333;
-    font-size: 1rem;
+    font-size: 0.95rem;
     outline: none;
     resize: vertical;
 }
@@ -164,73 +144,12 @@ section > div:first-child,
     border-color: #888;
 }
 
-/* 4. リンク */
+/* 4. ミニゲームリンク */
 a {
-    color: #333333;
+    color: #4a6b82; /* 眩しくない落ち着いたくすみブルー */
     text-decoration: underline;
-    transition: color 0.15s ease;
 }
 
 a:hover {
-    color: #666666;
-}
-
-/* -------------------------------------------------------------
-   レスポンシブ対応（スマホ・タブレット向け：幅600px以下）
-------------------------------------------------------------- */
-@media (max-width: 600px) {
-    body {
-        padding: 16px 14px;
-    }
-
-    header h1 {
-        font-size: 1.5rem;
-    }
-
-    hr {
-        margin: 16px 0;
-    }
-
-    section:first-of-type {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-    }
-
-    #music-select {
-        width: 100%;
-        max-width: 340px;
-        margin-right: 0;
-        padding: 8px 10px;
-    }
-
-    #play-btn {
-        width: 100%;
-        max-width: 340px;
-        padding: 8px 16px;
-    }
-
-    #volume-slider {
-        width: 180px;
-    }
-
-    button, select {
-        padding: 8px 14px;
-        font-size: 0.95rem;
-    }
-
-    #timer-display {
-        font-size: 2.5rem;
-    }
-
-    #timer-box div {
-        width: 100%;
-        max-width: 340px;
-    }
-
-    #timer-box button {
-        flex: 1;
-        padding: 10px 12px;
-    }
+    color: #2c4355;
 }
