@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   1. MP3音源の再生・停止・音量変更
+1. MP3音源の再生・停止・音量変更
 ------------------------------------------------------------- */
 const musicSelect = document.getElementById('music-select');
 const playBtn = document.getElementById('play-btn');
@@ -7,21 +7,19 @@ const volumeContainer = document.getElementById('volume-container');
 const volumeSlider = document.getElementById('volume-slider');
 const bgmPlayer = document.getElementById('bgm-player');
 
-// ドロップダウン選択時の処理
 musicSelect.addEventListener('change', () => {
     if (musicSelect.value === 'none') {
         stopSound();
         volumeContainer.style.display = 'none';
     } else {
         volumeContainer.style.display = 'block';
-        bgmPlayer.src = musicSelect.value; // 選択されたMP3ファイルをセット
+        bgmPlayer.src = musicSelect.value;
         if (!bgmPlayer.paused) {
             bgmPlayer.play();
         }
     }
 });
 
-// 再生/一時停止ボタンの処理
 playBtn.addEventListener('click', () => {
     if (musicSelect.value === 'none') {
         alert('リラックスミュージックを選択してください。');
@@ -34,7 +32,6 @@ playBtn.addEventListener('click', () => {
     }
 });
 
-// 音量スライダーの処理
 volumeSlider.addEventListener('input', (e) => {
     bgmPlayer.volume = e.target.value;
 });
@@ -244,7 +241,7 @@ document.addEventListener('keydown', unlockAudio, { once: true });
 if (soundBtn) soundBtn.addEventListener('click', unlockAudio);
 
 /* -------------------------------------------------------------
-   3. メモ消去処理
+3. メモ消去処理
 ------------------------------------------------------------- */
 function purgeMemo() {
     document.getElementById('memo-input').value = '';
