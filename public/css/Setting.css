@@ -1,4 +1,10 @@
 /* 設定の画面だけで使う。土台は Login.css */
+
+/* Home の枠の中に出すので、内側の枠は付けない */
+.auth-card {
+    border: 0;
+}
+
 section {
     margin-top: 24px;
     padding-top: 20px;
