@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作品を選ぶ｜文豪タイピング</title>
+<script>document.documentElement.style.visibility = 'hidden';</script>
+<noscript><style>html { visibility: visible !important; }</style></noscript>
+</head>
+<body>
+<header class="topbar"><a class="back" href="index.html">タイトルへ戻る</a></header>
+<main class="card">
+  <h1>作品を選ぶ</h1>
+  <p class="sub">本を選ぶと、その一節を書く画面に進みます。</p>
+
+  <nav class="filter" id="filter" aria-label="作家で絞り込む"></nav>
+  <ul class="shelf" id="shelf"></ul>
+</main>
+
+<footer class="foot">
+  <p>作品はいずれも著作権の保護期間が満了したものです。本文は<a href="https://www.aozora.gr.jp/">青空文庫</a>の公開テキストから一部を抜粋し、読みがなを補いました。</p>
+</footer>
+
+<script src="loader.js"></script>
+<script>
+loadTyping(['common.js', 'list.js']);
+</script>
+</body>
+</html>
