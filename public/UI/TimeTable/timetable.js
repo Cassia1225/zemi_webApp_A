@@ -95,7 +95,11 @@ function applyState(state, preferred = current()) {
       colorIdx: PALETTE.indexOf(c.color.toUpperCase()),
     });
   });
-  activeId = patterns.some(p => p.id === preferred?.id) ? preferred.id : patterns[0].id;
+  // 開いていたQ → 設定で選んだ今の年度とQ → 先頭、の順に探す
+  const now = state.current;
+  activeId = (patterns.find(p => p.id === preferred?.id)
+    ?? patterns.find(p => p.year === now?.year && p.name === Q_NAMES[now.quarter - 1])
+    ?? patterns[0]).id;
   render();
 }
 

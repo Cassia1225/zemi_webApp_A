@@ -15,6 +15,25 @@ function redirect(string $path): never
     exit;
 }
 
+/** iframe の中から、画面全体を移す。Location で移すと iframe の中だけが変わり、Home が二重に出ることがあるため */
+function redirect_top(string $path): never
+{
+    ?>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>学生サポートアプリ</title>
+    <script>window.top.location.replace(<?= json_encode($path, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>);</script>
+</head>
+<body>
+    <a href="<?= h($path) ?>" target="_top">ログイン画面へ進む</a>
+</body>
+</html>
+    <?php
+    exit;
+}
+
 /** POSTの文字列を受け取る（配列などが送られても壊れないように） */
 function post_string(string $key): string
 {
@@ -27,7 +46,8 @@ function flash(string $message): void
     $_SESSION['flash'] = $message;
 }
 
-function page_header(string $title): void
+/** $css は、その画面だけで使う CSS の URL */
+function page_header(string $title, ?string $css = null): void
 {
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
@@ -39,6 +59,9 @@ function page_header(string $title): void
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($title) ?> | 学生サポートアプリ</title>
     <link rel="stylesheet" href="/css/Login.css">
+    <?php if ($css !== null): ?>
+        <link rel="stylesheet" href="<?= h($css) ?>">
+    <?php endif; ?>
 </head>
 <body>
 <main class="auth-card">
