@@ -7,3 +7,5 @@ UI
 README.md
 Dockerfile
 .dockerignore
+
+vendor

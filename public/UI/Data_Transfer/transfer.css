@@ -1,0 +1,48 @@
+:root {
+    color-scheme: light;
+    font: 16px/1.55 system-ui, sans-serif;
+    color: #18283b;
+    background: #f5f7fa;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 800px; margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
+section, dialog { background: #fff; border: 1px solid #d6dee9; border-radius: 10px; padding: 20px; margin-block: 16px; }
+.page-heading, .actions, .inline-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.page-heading { justify-content: space-between; }
+h1, h2 { margin: 0 0 8px; line-height: 1.3; }
+h1 { font-size: 1.7rem; margin: 0; }
+h2 { font-size: 1.2rem; }
+label { display: block; margin: 10px 0 4px; font-weight: 600; }
+fieldset { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-weight: 600; }
+.choice { display: inline-flex; align-items: center; margin-right: 16px; font-weight: 400; }
+input:not([type="radio"]), textarea {
+    border: 1px solid #a8b6c8; border-radius: 5px; padding: 8px 10px;
+    color: inherit; background: #fff; font: inherit; max-width: 100%;
+}
+textarea { display: block; width: 100%; resize: vertical; }
+button {
+    display: inline-block; border: 1px solid #26486e; border-radius: 5px; padding: 8px 12px;
+    color: #fff; background: #26486e; font: inherit; cursor: pointer; text-decoration: none;
+}
+button:disabled { opacity: .55; cursor: wait; }
+button.secondary { color: #234462; background: #fff; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #176ac1; outline-offset: 2px; }
+#save-fields > button { margin-top: 12px; }
+.hint { color: #495973; margin: 6px 0; }
+.items { list-style: none; margin: 0; padding: 0; }
+.items > li { border-top: 1px solid #d6dee9; padding: 12px 0; overflow-wrap: anywhere; }
+.items > li:first-child { border-top: 0; }
+.actions { margin-top: 8px; }
+#transfer-message { border-left: 3px solid #416991; padding: 6px 10px; background: #e7eef8; }
+dialog { width: min(440px, calc(100% - 28px)); margin: auto; }
+dialog::backdrop { background: #18283b99; }
+#share-qr { display: block; margin: 12px auto; }
+#share-code { width: 100%; font-family: ui-monospace, monospace; }
+@media (max-width: 440px) {
+    section { padding: 14px; }
+    .actions button { padding: 7px 9px; }
+}

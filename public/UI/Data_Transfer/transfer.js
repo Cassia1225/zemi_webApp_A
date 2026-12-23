@@ -1,0 +1,264 @@
+const csrf = document.querySelector('meta[name="csrf-token"]').content;
+const saveForm = document.querySelector('#save-form');
+const receiveForm = document.querySelector('#receive-form');
+const message = document.querySelector('#transfer-message');
+const expiryFormat = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' });
+
+function notify(text) {
+  message.textContent = text;
+  message.hidden = !text;
+}
+
+function expiration(value) {
+  return '期限 ' + expiryFormat.format(new Date(value));
+}
+
+function button(label, action) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = 'secondary';
+  element.textContent = label;
+  element.addEventListener('click', () => run(element, action));
+  return element;
+}
+
+async function run(control, action) {
+  notify('');
+  control.disabled = true;
+  try {
+    await action();
+  } catch (error) {
+    notify(error.message);
+  } finally {
+    control.disabled = false;
+  }
+}
+
+async function copy(text) {
+  if (!navigator.clipboard) throw new Error('コピーできませんでした。表示された文字を選択してコピーしてください。');
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    throw new Error('コピーできませんでした。表示された文字を選択してコピーしてください。');
+  }
+}
+
+document.querySelector('[data-open-screen]').addEventListener('click', (event) => {
+  const screen = event.currentTarget.dataset.openScreen;
+  window.parent.dispatchEvent(new CustomEvent('transfer:open', { detail: screen }));
+});
+
+function itemContent(item) {
+  const content = document.createElement('div');
+  const label = document.createElement('strong');
+  label.textContent = item.kind === 'file' ? item.name : '文章';
+  const expiry = document.createElement('p');
+  expiry.className = 'hint';
+  expiry.textContent = expiration(item.expiresAt);
+  content.append(label, expiry);
+
+  if (item.kind === 'text') {
+    const text = document.createElement('textarea');
+    text.value = item.text;
+    text.readOnly = true;
+    text.rows = 3;
+    text.setAttribute('aria-label', '保存した文章');
+    content.append(text);
+  }
+  return content;
+}
+
+async function download(url, name, ticket) {
+  const options = ticket ? {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    body: JSON.stringify({ ticket }),
+  } : {};
+  const response = await fetch(url, options);
+  if (response.status === 401) {
+    window.top.location.href = LOGIN_PAGE + '?next=' + document.body.dataset.screen;
+    return;
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.error?.message ?? 'ファイルを受け取れませんでした。');
+  }
+  const objectUrl = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Safari でダウンロードがファイルを読み始めるまでは URL を残す。
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+if (saveForm) {
+  const saveFields = document.querySelector('#save-fields');
+  const items = document.querySelector('#transfer-items');
+  const empty = document.querySelector('#box-empty');
+  const text = document.querySelector('#transfer-text');
+  const file = document.querySelector('#transfer-file');
+  const textFields = document.querySelector('#text-fields');
+  const fileFields = document.querySelector('#file-fields');
+  const dialog = document.querySelector('#share-dialog');
+  const code = document.querySelector('#share-code');
+  const qr = document.querySelector('#share-qr');
+  const shareMessage = document.querySelector('#share-message');
+  let shareUrl = '';
+
+  function updateKind() {
+    const isFile = saveForm.elements.kind.value === 'file';
+    fileFields.hidden = file.disabled = !isFile;
+    file.required = isFile;
+    textFields.hidden = text.disabled = isFile;
+    text.required = !isFile;
+  }
+
+  function loadMemo() {
+    // 保存中に届いたメモは、送信した入力を片付けてから取り込む。
+    if (saveFields.disabled) return;
+    const memo = sessionStorage.getItem('transfer-memo');
+    if (memo === null) return;
+    sessionStorage.removeItem('transfer-memo');
+    if (memo.trim() === '') return;
+    if (text.value !== '' && text.value !== memo &&
+        !window.confirm('入力中の文章を休憩メモに置き換えますか？')) return;
+    saveForm.elements.kind.value = 'text';
+    updateKind();
+    text.value = memo;
+    text.focus();
+  }
+
+  function showShare(share) {
+    code.value = share.code;
+    shareUrl = share.url;
+    qr.src = share.qr;
+    document.querySelector('#share-expiry').textContent = expiration(share.expiresAt);
+    shareMessage.textContent = '';
+    dialog.showModal();
+  }
+
+  async function copyShare(value) {
+    try {
+      await copy(value);
+      shareMessage.textContent = 'コピーしました。';
+    } catch (error) {
+      shareMessage.textContent = error.message;
+    }
+  }
+
+  document.querySelector('#copy-share-code').addEventListener('click', () => copyShare(code.value));
+  document.querySelector('#copy-share-url').addEventListener('click', () => copyShare(shareUrl));
+  dialog.addEventListener('close', () => {
+    code.value = '';
+    shareUrl = '';
+    qr.removeAttribute('src');
+  });
+
+  async function change(action, id) {
+    return apiFetch('items.php?action=' + action, { method: 'POST', body: { id }, csrfToken: csrf });
+  }
+
+  function renderItem(item) {
+    const row = document.createElement('li');
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    row.append(itemContent(item), actions);
+
+    if (item.kind === 'text') {
+      actions.append(button('文章をコピー', async () => {
+        await copy(item.text);
+        notify('コピーしました。');
+      }));
+    } else {
+      actions.append(button('ダウンロード', () => download('items.php?action=download&id=' + item.id, item.name)));
+    }
+
+    actions.append(button(item.sharing ? '共有コードを再発行' : '共有コードを発行', async () => {
+      if (item.sharing && !window.confirm('前の共有コードを停止し、新しいコードを発行しますか？')) return;
+      const share = await change('share', item.id);
+      showShare(share);
+      await loadBox();
+    }));
+    if (item.sharing) {
+      actions.append(button('共有を停止', async () => {
+        await change('stop', item.id);
+        await loadBox();
+        notify('共有を停止しました。');
+      }));
+    }
+    actions.append(button('削除', async () => {
+      if (!window.confirm('保存した内容を削除しますか？')) return;
+      await change('delete', item.id);
+      await loadBox();
+      notify('削除しました。');
+    }));
+    return row;
+  }
+
+  async function loadBox() {
+    const entries = await apiFetch('items.php');
+    items.replaceChildren(...entries.map(renderItem));
+    empty.hidden = entries.length > 0;
+  }
+
+  saveForm.addEventListener('change', updateKind);
+  saveForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (saveFields.disabled) return;
+    // 無効化した入力欄は送信されないため、先にフォームの内容を取り出す。
+    const payload = new FormData(saveForm);
+    saveFields.disabled = true;
+    run(saveForm.querySelector('button[type="submit"]'), async () => {
+      if (file.files[0]?.size > 20 * 1024 * 1024 && !file.disabled) {
+        throw new Error('ファイルは20MiBまで保存できます。');
+      }
+      await apiFetch('items.php', { method: 'POST', body: payload, csrfToken: csrf });
+      saveForm.reset();
+      updateKind();
+      await loadBox();
+      notify('共有ボックスに保存しました。');
+    }).finally(() => {
+      saveFields.disabled = false;
+      loadMemo();
+    });
+  });
+  window.addEventListener('transfer:memo', loadMemo);
+  updateKind();
+  loadMemo();
+  loadBox().catch((error) => notify(error.message));
+}
+
+if (receiveForm) {
+  const code = document.querySelector('#receive-code');
+  const result = document.querySelector('#received-item');
+
+  async function receive() {
+    result.hidden = true;
+    result.replaceChildren();
+    const item = await apiFetch('receive.php', { method: 'POST', body: { code: code.value }, csrfToken: csrf });
+    code.value = '';
+    if (item.kind === 'text') {
+      result.append(itemContent(item), button('文章をコピー', async () => {
+        await copy(item.text);
+        notify('コピーしました。');
+      }));
+    } else {
+      result.append(itemContent(item), button('ダウンロード', () => download('receive.php', item.name, item.ticket)));
+    }
+    result.hidden = false;
+  }
+
+  receiveForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(receiveForm.querySelector('button[type="submit"]'), receive);
+  });
+  const incomingCode = sessionStorage.getItem('transfer-code');
+  if (incomingCode !== null) {
+    sessionStorage.removeItem('transfer-code');
+    code.value = incomingCode;
+    receiveForm.requestSubmit();
+  }
+}
