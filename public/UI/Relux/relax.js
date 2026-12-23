@@ -294,3 +294,8 @@ function purgeMemo() {
 window.onload = () => {
     restoreTimer();
 };
+document.getElementById('send-memo-btn')?.addEventListener('click', () => {
+    const memo = document.getElementById('memo-input').value;
+    sessionStorage.setItem('transfer-memo', memo);
+    window.parent.dispatchEvent(new CustomEvent('transfer:open', { detail: 'transfer' }));
+});

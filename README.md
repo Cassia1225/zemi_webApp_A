@@ -31,12 +31,14 @@ docker compose exec web php bin/migrate.php
 - コードを更新したら `git pull` の後に 2 と 3 をもう一度実行する。
 - `docker compose down -v` はデータベースの中身も消すので、ふだんは使わない。
 - `.env` のパスワードは、最初に起動した後で変えるとつながらなくなる。
+- データ転送を使うときは、`.env` に `TRANSFER_CODE_KEY`（`docker compose exec web php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"` で作る）を足し、2 をもう一度実行する。ファイルを預けるには `R2_` で始まる4項目も必要（下の「データ転送を使う」）。
 
 ## 起動方法（ログイン・時間割）
 
  1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。Neon の「Connect」画面で **Connection pooling をオフ**にした直接接続の文字列を使う（ホスト名に `-pooler` が入っていないもの）。`bin/migrate.php` はプール接続を受け付けない
- 2. `php bin/migrate.php` でテーブルを作る
- 3. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Render と同じ保護ヘッダーを付ける）
+ 2. ライブラリを `vendor/` に入れる（最初と、`composer.lock` が変わったとき）。Composer があれば `composer install`、なければ Docker Desktop を起動して `docker run --rm -v "${PWD}:/app" composer:2 install`（Mac と PowerShell）。入れないと、エディタに赤線が出て、共有コードの発行とファイルの保存が失敗する
+ 3. `php bin/migrate.php` でテーブルを作る
+ 4. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Render と同じ保護ヘッダーを付ける）
 
 `public/` の中だけがブラウザから見える。`.env` や `src/` を `public/` に入れないこと。
 確認メールはまだ送信されず、`storage/mail.log` に書き出される。
@@ -48,6 +50,16 @@ docker compose exec web php bin/migrate.php
 `DATABASE_URL` は `postgresql://ユーザー:パスワード@ホスト:ポート/DB名?sslmode=...&channel_binding=...` の形にする。URL の後ろに付けられるのは `sslmode` と `channel_binding` だけで、`sslrootcert` などほかの引数があると、Web アプリ（ログイン・時間割）も `migrate.php` も接続せずにエラーにする（読み飛ばして TLS の確認が弱まるのを防ぐため）。Neon の接続文字列はそのまま使える。ただし `channel_binding` を使うには、PHP の `pdo_pgsql` が使う libpq（PostgreSQL のクライアントライブラリ）が 13 以上である必要がある。`php --ri pdo_pgsql` の「PostgreSQL(libpq) Version」で確かめ、12 以下なら PHP の環境を更新する。Render などの公開環境の `DATABASE_URL` を変えたときや、この制限が入ったコードを初めて公開するときは、その接続文字列にほかの引数が付いていないことを先に確かめる。
 
 大学のDBサーバーへ移す場合は PostgreSQL 15 以上と PHP の `pdo_pgsql` 拡張を使用する。PHPの実行環境からDBに接続できることを確認し、大学指定のホスト・ポート・DB名・ユーザー・TLS設定で `DATABASE_URL` を設定する。空のDBでは `php bin/migrate.php` でテーブルを作成する。Neonの既存データも引き継ぐ場合は、別途DBのエクスポート・復元が必要。
+
+## データ転送を使う
+
+1. `vendor/` にライブラリを入れる（上の「起動方法」の2）。Docker で動かす場合はビルド時に入る。
+2. 開発用 DB に `php bin/migrate.php` を実行する。転送の表は `006_data_transfer.sql` が作る。
+3. `APP_URL` に、受取人がアクセスできるアプリの URL を設定する。`TRANSFER_CODE_KEY` は `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` で生成し、サーバーの環境変数か `.env` に置く。鍵を変更すると発行済みのコードと受取リンクが無効になる。
+4. ファイルを扱う環境では非公開の R2 バケットを用意する。対象バケットのオブジェクトを読み書きできる認証情報を `.env.example` の R2 の4項目に設定し、`items/` 配下をアップロードから8日後に削除するライフサイクルルールを付ける。文章は PostgreSQL に保存する。
+5. ローカル起動時は `php.ini` の `upload_max_filesize` を `25M`、`post_max_size` を `26M` 以上にする。Docker では設定済み。受取人もアプリへのログインが必要。
+
+1ファイル20 MiB、自分用データは保存から7日。共有は発行から24時間または元データの期限の早い方まで。共有コードは発行時に控える。再発行すると前のコードが使えなくなる。個人・全体の保存上限は `.env.example` に初期値を載せている。
 
 ## SQL を追加・変更するとき
 

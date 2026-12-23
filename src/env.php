@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 // .env の読み込み

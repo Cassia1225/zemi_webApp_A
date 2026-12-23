@@ -19,32 +19,48 @@ function currentScreen() {
   return SCREEN_ID;
 }
 
-/** API を呼び、成功なら data を返す。失敗なら status・code・fields 付きの Error を投げる */
-async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
-  const options = { method, headers: { Accept: 'application/json' } };
-  if (body !== undefined) {
-    options.headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(body);
-  }
-  if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken;
+function networkError() {
+  return Object.assign(new Error('通信できませんでした。接続を確認してください。'), { status: 0, code: 'NETWORK_ERROR', fields: {} });
+}
 
+/** fetch して、通信の失敗とログイン切れを扱う。ファイルを受け取るときはこれを直接使う */
+async function apiRequest(url, options) {
   let response;
   try {
     response = await fetch(url, options);
   } catch {
-    throw Object.assign(new Error('通信できませんでした。接続を確認してください。'), { status: 0, code: 'NETWORK_ERROR', fields: {} });
+    throw networkError();
   }
-  const result = await response.json().catch(() => null);
 
   // ログインが切れたら、iframe ではなく画面全体をログイン画面へ移す
   // 戻り先は、通信した画面ではなく Home が今表示している画面（# の値）にする
   if (response.status === 401) {
+    const result = await response.json().catch(() => null);
     const next = currentScreen();
     window.top.location.href = LOGIN_PAGE + (next ? `?next=${encodeURIComponent(next)}` : '');
     throw Object.assign(new Error('ログインしてください。'), {
       status: 401, code: result?.error?.code ?? 'UNAUTHENTICATED', fields: result?.error?.fields ?? {},
     });
   }
+  return response;
+}
+
+/** API を呼び、成功なら data を返す。失敗なら status・code・fields 付きの Error を投げる */
+async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
+  const options = { method, headers: { Accept: 'application/json' } };
+  if (body !== undefined) {
+    if (body instanceof FormData) {
+      options.body = body;
+    } else {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+  }
+  if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken;
+
+  const response = await apiRequest(url, options);
+  const result = await response.json().catch(() => null);
+
   if (!response.ok || !result || result.ok !== true) {
     const error = result?.error ?? {};
     throw Object.assign(new Error(error.message ?? '処理できませんでした。時間をおいてもう一度お試しください。'), {
