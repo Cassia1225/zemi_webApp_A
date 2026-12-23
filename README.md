@@ -36,8 +36,9 @@ docker compose exec web php bin/migrate.php
 ## 起動方法（ログイン・時間割）
 
  1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。Neon の「Connect」画面で **Connection pooling をオフ**にした直接接続の文字列を使う（ホスト名に `-pooler` が入っていないもの）。`bin/migrate.php` はプール接続を受け付けない
- 2. `php bin/migrate.php` でテーブルを作る
- 3. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Render と同じ保護ヘッダーを付ける）
+ 2. ライブラリを `vendor/` に入れる（最初と、`composer.lock` が変わったとき）。Composer があれば `composer install`、なければ Docker Desktop を起動して `docker run --rm -v "${PWD}:/app" composer:2 install`（Mac と PowerShell）。入れないと、エディタに赤線が出て、共有コードの発行とファイルの保存が失敗する
+ 3. `php bin/migrate.php` でテーブルを作る
+ 4. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Render と同じ保護ヘッダーを付ける）
 
 `public/` の中だけがブラウザから見える。`.env` や `src/` を `public/` に入れないこと。
 確認メールはまだ送信されず、`storage/mail.log` に書き出される。
@@ -52,7 +53,7 @@ docker compose exec web php bin/migrate.php
 
 ## データ転送を使う
 
-1. 開発環境では Composer を用意し、リポジトリのルートで `composer install` を実行する。Docker の場合はビルド時に依存関係が入る。
+1. `vendor/` にライブラリを入れる（上の「起動方法」の2）。Docker で動かす場合はビルド時に入る。
 2. 開発用 DB に `php bin/migrate.php` を実行する。転送の表は `006_data_transfer.sql` が作る。
 3. `APP_URL` に、受取人がアクセスできるアプリの URL を設定する。`TRANSFER_CODE_KEY` は `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` で生成し、サーバーの環境変数か `.env` に置く。鍵を変更すると発行済みのコードと受取リンクが無効になる。
 4. ファイルを扱う環境では非公開の R2 バケットを用意する。対象バケットのオブジェクトを読み書きできる認証情報を `.env.example` の R2 の4項目に設定し、`items/` 配下をアップロードから8日後に削除するライフサイクルルールを付ける。文章は PostgreSQL に保存する。

@@ -52,7 +52,14 @@ function transfer_validate_upload(array $upload): array
     $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
     $mime = $types[$extension] ?? null;
     $detected = (new finfo(FILEINFO_MIME_TYPE))->file($path);
-    if ($mime === null || ($detected !== $mime && !(isset($office[$extension]) && $detected === 'application/zip'))) {
+    $matches = match (true) {
+        // 中身がプログラムや JSON の TXT は text/plain と出ないので、文字のデータかどうかだけを見る。
+        // 1 バイトのファイルは finfo が判定できず binary と出るため、そのまま通す。
+        $extension === 'txt' => $bytes === 1 || (new finfo(FILEINFO_MIME_ENCODING))->file($path) !== 'binary',
+        isset($office[$extension]) => $detected === $mime || $detected === 'application/zip',
+        default => $detected === $mime,
+    };
+    if ($mime === null || !$matches) {
         throw new TransferProblem(415, 'UNSUPPORTED_TYPE', 'ファイルの種類と拡張子を確認してください。');
     }
     return [$path, $name, $mime, $bytes];
