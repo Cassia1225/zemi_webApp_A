@@ -32,4 +32,3 @@ function env(string $key, string $default = ''): string
 }
 
 load_env(__DIR__ . '/../.env');
-#つまるところ、ここのfileを変更すれば読み込みを変えられるので、開発用やneon用、大学サーバー用で変えられる。

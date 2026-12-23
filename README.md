@@ -31,6 +31,7 @@ docker compose exec web php bin/migrate.php
 - コードを更新したら `git pull` の後に 2 と 3 をもう一度実行する。
 - `docker compose down -v` はデータベースの中身も消すので、ふだんは使わない。
 - `.env` のパスワードは、最初に起動した後で変えるとつながらなくなる。
+- データ転送を使うときは、`.env` に `TRANSFER_CODE_KEY`（`docker compose exec web php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"` で作る）を足し、2 をもう一度実行する。ファイルを預けるには `R2_` で始まる4項目も必要（下の「データ転送を使う」）。
 
 ## 起動方法（ログイン・時間割）
 
@@ -52,7 +53,7 @@ docker compose exec web php bin/migrate.php
 ## データ転送を使う
 
 1. 開発環境では Composer を用意し、リポジトリのルートで `composer install` を実行する。Docker の場合はビルド時に依存関係が入る。
-2. 開発用 DB に `php bin/migrate.php` を実行する。転送の表は `005_data_transfer.sql` が作る。
+2. 開発用 DB に `php bin/migrate.php` を実行する。転送の表は `006_data_transfer.sql` が作る。
 3. `APP_URL` に、受取人がアクセスできるアプリの URL を設定する。`TRANSFER_CODE_KEY` は `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` で生成し、サーバーの環境変数か `.env` に置く。鍵を変更すると発行済みのコードと受取リンクが無効になる。
 4. ファイルを扱う環境では非公開の R2 バケットを用意する。対象バケットのオブジェクトを読み書きできる認証情報を `.env.example` の R2 の4項目に設定し、`items/` 配下をアップロードから8日後に削除するライフサイクルルールを付ける。文章は PostgreSQL に保存する。
 5. ローカル起動時は `php.ini` の `upload_max_filesize` を `25M`、`post_max_size` を `26M` 以上にする。Docker では設定済み。受取人もアプリへのログインが必要。
