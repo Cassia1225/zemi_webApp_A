@@ -7,6 +7,31 @@
 - DB：PostgreSQL（Neon）。テーブル定義は `sql/`
 - 公開：発表までは Render の予定
 
+## 大学の PC で動かす（Docker Compose）
+
+アプリ（PHP）とデータベース（PostgreSQL 18）の 2 つのコンテナを動かす。大学の PC に PHP と PostgreSQL を入れる必要はない。必要なのは Docker Desktop だけ。
+
+PowerShell で、このリポジトリのフォルダに移ってから実行する。
+
+```powershell
+# 1. .env を作る（最初の 1 回だけ。パスワードは英数字）
+$pw = -join ((48..57) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
+"DB_PASSWORD=$pw" | Set-Content -Encoding ascii .env
+
+# 2. 起動する
+docker compose up -d --build
+
+# 3. 表を作る（最初と、sql/ にファイルが増えたとき）。接続先が db:5432 なのを見て y
+docker compose exec web php bin/migrate.php
+```
+
+- http://localhost:8000 を開く。この PC からだけ開ける。
+- 確認メールは送られない。`docker compose exec web cat storage/mail.log` のリンクを開く。
+- 止めるときは `docker compose stop`、次に使うときは `docker compose start`。
+- コードを更新したら `git pull` の後に 2 と 3 をもう一度実行する。
+- `docker compose down -v` はデータベースの中身も消すので、ふだんは使わない。
+- `.env` のパスワードは、最初に起動した後で変えるとつながらなくなる。
+
 ## 起動方法（ログイン・時間割）
 
  1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。Neon の「Connect」画面で **Connection pooling をオフ**にした直接接続の文字列を使う（ホスト名に `-pooler` が入っていないもの）。`bin/migrate.php` はプール接続を受け付けない

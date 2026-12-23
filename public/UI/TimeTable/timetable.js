@@ -25,6 +25,11 @@ const PERIODS = ['9:00〜10:40', '10:55〜12:35', '13:25〜15:05', '15:20〜17:0
 /** 講義の背景色。講義には番号 colorIdx で保存する */
 const PALETTE = ['#AFD9F5', '#A9BEF2', '#BEE3A8', '#D6DE9C', '#F3E48F', '#F6C99A', '#F3B49C', '#F3C6E2', '#D6C6F0'];
 const bgOf = c => /^#[a-f0-9]{6}$/i.test(c.color) ? c.color : PALETTE[c.colorIdx] ?? PALETTE[0];
+/** 暗い背景色では文字を白にする(自由に選んだ色でも読めるように) */
+const isDark = bg => {
+  const n = parseInt(bg.slice(1), 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
+};
 const zebra = r => (r % 2 ? 'row-odd' : 'row-even');
 /** 年度は4月始まり(2026/4〜2027/3 = 2026年度) */
 const fiscalYear = (d = new Date()) => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
@@ -230,7 +235,8 @@ function renderCell(day, periodId, zebraClass) {
   const attrs = `class="${cls}" onclick="tapCell('${day}', ${periodId})"`;
   if (!c) return `<div ${attrs}></div>`;
   const room = c.room ? `<div class="c-room">${esc(c.room)}</div>` : '';
-  return `<div ${attrs} style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
+  const bg = bgOf(c);
+  return `<div class="${cls}${isDark(bg) ? ' on-dark' : ''}" onclick="tapCell('${day}', ${periodId})" style="background:${bg}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
 }
 /** コマをタップ:削除モードなら選択の切り替え、通常なら詳細 or 新規登録 */
 function tapCell(day, period) {
@@ -430,9 +436,31 @@ function toggleQ(q) {
 }
 /** 色の選択パレット */
 function renderColors() {
-  $('colorRow').innerHTML = PALETTE.map((bg, i) => `
-    <div class="swatch${i === draft.colorIdx ? ' selected' : ''}" style="background:${bg}"
-         onclick="draft.colorIdx = ${i}; renderColors()"></div>`).join('');
+  const current = bgOf(draft).toUpperCase();
+  const custom = !PALETTE.includes(current); // パレット以外の色を選んでいるか
+  // 既存の9色は、すぐ選べるようにそのまま並べる。最後の丸は、カラーパレットから好きな色を選ぶ入口
+  $('colorRow').innerHTML = PALETTE.map(bg => `
+    <div class="swatch${bg === current ? ' selected' : ''}" style="background:${bg}" onclick="pickColor('${bg}')"></div>`).join('')
+    + `<label class="swatch swatch-custom${custom ? ' selected' : ''}" style="background:${custom ? current : '#fff'}" title="好きな色を選ぶ">
+         <span aria-hidden="true">${custom ? '' : '＋'}</span>
+         <input type="color" value="${current.toLowerCase()}" aria-label="好きな色を選ぶ"
+                oninput="previewColor(this)" onchange="pickColor(this.value)">
+       </label>`;
+}
+/** 色を選ぶ。draft.color(#rrggbb)が保存される色で、colorIdx はパレットの何番目か(パレット外は -1) */
+function pickColor(color) {
+  draft.color = color;
+  draft.colorIdx = PALETTE.indexOf(color.toUpperCase());
+  renderColors();
+}
+/** カラーパレットを操作している間は、選択ダイアログを壊さないよう、丸の色だけ変える */
+function previewColor(input) {
+  draft.color = input.value;
+  draft.colorIdx = PALETTE.indexOf(input.value.toUpperCase());
+  const label = input.parentNode;
+  label.style.background = input.value;
+  label.querySelector('span').textContent = '';
+  $('colorRow').querySelectorAll('.swatch').forEach(el => el.classList.toggle('selected', el === label));
 }
 /** 直前のコマの次の時限を追加(最後の時限なら月曜1限) */
 function addSlot() {
@@ -450,11 +478,10 @@ function openForm(c, day = DAYS[0], period = 1) {
   const qs = [current().name]; // 登録するQ(初期値は今開いているQ)
   draft = c
     ? { ...c, qs, originalName: c.name, slots: [{ day: c.day, period: c.period }] }
-    : { id: null, name: '', teacher: '', room: '', colorIdx: 0, qs, slots: [{ day, period }] };
+    : { id: null, name: '', teacher: '', room: '', colorIdx: 0, color: PALETTE[0], qs, slots: [{ day, period }] };
   $('fName').value = draft.name;
   $('fTeacher').value = draft.teacher || '';
   $('fRoom').value = draft.room || '';
-  $('fMemo').value = draft.memo || '';
   $('fSaveError').hidden = true;
   setVisible('fNameError', false);
   // 同じ年度に同名の講義が他にもあれば、変更がそれらにも反映されることを知らせる
@@ -474,7 +501,7 @@ async function saveForm() {
   $('fSaveError').hidden = true;
   const info = {
     name, teacher: $('fTeacher').value.trim(), room: $('fRoom').value.trim(),
-    colorIdx: draft.colorIdx, color: PALETTE[draft.colorIdx] ?? bgOf(draft), memo: $('fMemo').value.trim(),
+    colorIdx: draft.colorIdx, color: bgOf(draft), memo: draft.memo ?? '', // メモ欄は廃止(保存済みの値は変えずに引き継ぐ)
   };
   const slots = [...new Map(draft.slots.map(s => [s.day + s.period, s])).values()];
   const sameYear = quartersOf(current().year);
@@ -519,8 +546,6 @@ function openView(c) {
   $('viewName').textContent = c.name;
   $('viewTeacher').textContent = c.teacher || '(未設定)';
   $('viewRoom').textContent = c.room || '(未設定)';
-  $('viewMemo').textContent = c.memo ?? '';
-  $('viewMemoRow').hidden = !c.memo;
   $('viewTime').textContent = `${c.day}曜日 ${p.label}(${p.time})`;
   openModal('viewOverlay');
 }
@@ -532,119 +557,117 @@ function deleteViewing() {
   if (confirm(`「${viewing.name}」を削除しますか?`)) deleteCourses([viewing.id], 'viewOverlay');
 }
 
-/* ===== 送信/受信(ユーザIDで相手を指定して送る) ===== */
-// ※ユーザIDは仮実装(この端末に保存するランダムID)。ログイン機能ができたら myId() だけ差し替える
-const API = 'timetable.php';
-const ID_KEY = 'timetable:userId';
-const NAME_KEY = 'timetable:userName';
-const CONTACTS_KEY = 'timetable:contacts';
-const ID_PATTERN = /^U-[0-9A-Z]{6}$/;
-let sendYear;                 // 送る年度
-let sendQs = [];              // 送るQ(sendYear の中から選ぶ)
-let selectedTo = new Set();   // 送信先に選んだ相手のID(ユーザ一覧で選択)
+/* ===== 送信/受信(時間割の共有。相手は共有IDで指定する) ===== */
+// 送った時点の写しが、相手の受信箱に30日間残る。受信側は見るだけ。通信は personal.php(ログイン必須)
+const SHARE_ID_PATTERN = /^[a-z0-9]{12}$/;
+let sendPicks = new Set();    // 送る時間割。'2026:1Q' の形で、年度ごとにQを選べる
+let selectedTo = new Set();   // 送信先に選んだ相手の共有ID(ユーザ一覧で選択)
 let contactDraft = new Set(); // ユーザ一覧モーダルで選択中(「決定」で selectedTo に反映)
-let contacts = [];            // 送ったことのある相手のID(新しい順)
-let names = {};               // ID → 相手の表示名
-let inbox = [];               // 受信一覧 [{ id, name, date, data }]
-let inboxView = null;         // 受信タブで開いている { index, key }
+let me = { shareId: '', name: '' }; // 自分の共有IDと表示名
+let contacts = [];            // 相手リスト [{ shareId, name }](送れた相手。新しい順)
+let inbox = [];               // 受信 [{ peer, name, year, yearName, sent, expires, quarters: [{ quarter, courses }] }]
+let sentList = [];            // 送信済み(同じ形。講義の中身は空)
+let inboxView = null;         // 受信を開いているとき { index, quarter }
+let sending = false;
 
-function myId() {
-  let id = localStorage.getItem(ID_KEY);
-  if (!id) {
-    id = 'U-' + Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
-    localStorage.setItem(ID_KEY, id);
-  }
-  return id;
-}
-/** API呼び出し(bodyがあればPOST)。失敗時は Error を投げる */
-async function api(action, { query = {}, body } = {}) {
-  const params = new URLSearchParams({ action, me: myId(), ...query });
-  const res = await fetch(`${API}?${params}`, body && {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || '通信に失敗しました。');
-  return json;
-}
-/* ----- 相手リスト(この端末に保存) ----- */
-function loadContacts() {
-  try { return JSON.parse(localStorage.getItem(CONTACTS_KEY)) || []; } catch (e) { return []; }
-}
-function saveContacts() {
-  try { localStorage.setItem(CONTACTS_KEY, JSON.stringify(contacts)); } catch (e) {}
-}
+const shareGet = box => apiFetch(`personal.php?box=${box}`);
+const sharePost = (action, body) => apiFetch(`personal.php?action=${action}`, {
+  method: 'POST', csrfToken: savedState.csrfToken, body,
+});
+const nameOf = shareId => contacts.find(c => c.shareId === shareId)?.name || shareId;
+const itemYearLabel = m => m.yearName || `${m.year}年度`;
+const daysLeft = expires => Math.max(1, Math.ceil((expires * 1000 - Date.now()) / 86400000));
+const dateText = ts => new Date(ts * 1000).toLocaleDateString('ja-JP');
+
 /* ----- モーダルとタブ ----- */
 async function openExchangeModal() {
-  contacts = loadContacts();
-  sendYear = current().year;
-  sendQs = [current().name];
+  sendPicks = new Set([`${current().year}:${current().name}`]); // 初期は、今開いているQ
   selectedTo = new Set();
-  $('myIdText').textContent = myId();
-  $('myName').value = localStorage.getItem(NAME_KEY) || '';
+  inboxView = null;
+  me.shareId = savedState.shareId ?? me.shareId; // 共有の読み込みを待たずに、自分のIDを出す
+  $('myIdText').textContent = me.shareId;
   $('toId').value = '';
   setSendMsg('');
   showExchangeTab('send');
+  renderSendPicks();
   renderContacts();
-  renderSendYears();
-  renderSendQs();
   openModal('exchangeOverlay');
   await refreshExchange();
 }
 function showExchangeTab(tab) {
-  setVisible('sendPane', tab === 'send');
-  setVisible('receivePane', tab === 'receive');
-  $('tabSend').classList.toggle('on', tab === 'send');
-  $('tabReceive').classList.toggle('on', tab === 'receive');
+  ['send', 'receive', 'sent'].forEach(t => {
+    setVisible(`${t}Pane`, tab === t);
+    $(`tab${t[0].toUpperCase()}${t.slice(1)}`).classList.toggle('on', tab === t);
+  });
   if (tab === 'receive') renderInbox();
 }
-/** 受信一覧と相手の名前を取り直す */
+/** 自分のID・相手リスト・受信・送信済みを取り直す */
 async function refreshExchange() {
   try {
-    inbox = await api('inbox');
-    // 送ってくれた人は、返信しやすいよう相手リストにも入れる
-    inbox.forEach(m => { if (!contacts.includes(m.id)) contacts.push(m.id); });
-    saveContacts();
-    names = await api('names', { query: { ids: contacts.join(',') } });
-    inbox.forEach(m => { if (m.name) names[m.id] = m.name; });
+    const [contactData, inboxData, sentData] = await Promise.all([shareGet('contacts'), shareGet('inbox'), shareGet('sent')]);
+    me = contactData.me;
+    contacts = contactData.contacts;
+    inbox = inboxData;
+    sentList = sentData;
+    $('myIdText').textContent = me.shareId;
+    selectedTo = new Set([...selectedTo].filter(id => contacts.some(c => c.shareId === id)));
     renderContacts();
-    if (inboxView === null) renderInbox();
-  } catch (e) {
-    $('receiveContent').innerHTML = '<p class="share-empty error">取得に失敗しました。PHPサーバーの起動状況を確認してください。</p>';
+    renderInbox();
+    renderSent();
+  } catch (error) {
+    // どのタブを開いていても気づけるよう、3つのタブすべてに出す
+    const message = `<p class="share-empty error">共有の読み込みに失敗しました。${esc(error.message)}</p>`;
+    $('receiveContent').innerHTML = message;
+    $('sentContent').innerHTML = message;
+    setSendMsg(`共有の読み込みに失敗しました。${error.message}`);
   }
 }
-function copyMyId(btn) {
-  try { navigator.clipboard.writeText(myId()); } catch (e) {}
-  btn.textContent = 'コピーしました';
-  setTimeout(() => (btn.textContent = 'コピー'), 1200);
+/** 自分のIDをコピーする。コピーできたときだけ「コピーしました」と出す */
+async function copyMyId(btn) {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(me.shareId); // https か localhost のページでだけ使える
+    copied = true;
+  } catch (error) {
+    // http のページなどでは使えないので、昔からある方法でコピーする
+    const area = document.createElement('textarea');
+    area.value = me.shareId;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed; opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    try { copied = document.execCommand('copy'); } catch (e) {}
+    area.remove();
+  }
+  if (!copied) getSelection().selectAllChildren($('myIdText')); // 手でコピーできるよう、IDを選択状態にする
+  btn.textContent = copied ? 'コピーしました' : 'コピーできませんでした(IDを選択しました)';
+  setTimeout(() => (btn.textContent = 'コピー'), copied ? 1200 : 3000);
 }
 /* ----- 送信タブ ----- */
 function setSendMsg(text, ok) {
   $('sendMsg').textContent = text;
   $('sendMsg').className = 'send-msg' + (text ? (ok ? ' ok' : ' err') : '');
 }
-function renderSendYears() {
-  $('sendYearRow').innerHTML = chips(years().map(y => [esc(yearLabel(y)), y === sendYear, `setSendYear(${y})`]));
+/** 送る時間割の選択欄:年度ごとの行に、1Q〜4Q のチップを並べる(年度ごとに別のQを選べる) */
+function renderSendPicks() {
+  $('sendPickRow').innerHTML = years().map(y => `
+    <div class="send-pick-row">
+      <span class="send-pick-year">${esc(yearLabel(y))}</span>
+      <div class="chips">${chips(Q_NAMES.map(q => [q, sendPicks.has(`${y}:${q}`), `toggleSendPick(${y}, '${q}')`]))}</div>
+    </div>`).join('');
 }
-function setSendYear(y) {
-  sendYear = y;
-  renderSendYears();
+function toggleSendPick(year, q) {
+  const key = `${year}:${q}`;
+  sendPicks.has(key) ? sendPicks.delete(key) : sendPicks.add(key);
+  renderSendPicks();
 }
-function renderSendQs() {
-  $('sendQRow').innerHTML = chips(Q_NAMES.map(q => [q, sendQs.includes(q), `toggleSendQ('${q}')`]));
-}
-function toggleSendQ(q) {
-  sendQs = sendQs.includes(q) ? sendQs.filter(x => x !== q) : [...sendQs, q];
-  renderSendQs();
-}
-/** ユーザ一覧ボタンと、選んだ送信先の表示を更新(一度でも登録した相手がいれば一覧ボタンを出す) */
+/** ユーザ一覧ボタンと、選んだ送信先の表示を更新(送れた相手がいれば一覧ボタンを出す) */
 function renderContacts() {
   setVisible('contactBtn', contacts.length);
   $('contactBtn').textContent = `ユーザ一覧から選ぶ(${contacts.length}人)`;
   $('selectedList').innerHTML = selectedTo.size
     ? `<div class="chips">${[...selectedTo].map(id => `
-        <span class="tag">${esc(names[id] || id)}
+        <span class="tag">${esc(nameOf(id))}
           <button type="button" aria-label="送信先から外す" onclick="unselectTo('${esc(id)}')">×</button>
         </span>`).join('')}</div>`
     : '';
@@ -661,16 +684,16 @@ function openContactModal() {
   openModal('contactOverlay');
 }
 function renderContactList() {
-  $('contactList').innerHTML = contacts.map(id => `
+  $('contactList').innerHTML = contacts.map(c => `
     <label class="contact">
-      <input type="checkbox" ${contactDraft.has(id) ? 'checked' : ''}
-             onchange="toggleContactDraft('${esc(id)}', this.checked)">
+      <input type="checkbox" ${contactDraft.has(c.shareId) ? 'checked' : ''}
+             onchange="toggleContactDraft('${esc(c.shareId)}', this.checked)">
       <div class="contact-name">
-        <div class="receive-sender">${esc(names[id] || '(名前不明)')}</div>
-        <div class="receive-date">${esc(id)}</div>
+        <div class="receive-sender">${esc(c.name)}</div>
+        <div class="receive-date">${esc(c.shareId)}</div>
       </div>
       <button type="button" class="removeSlotBtn" aria-label="この相手を一覧から削除"
-              onclick="event.preventDefault(); removeContact('${esc(id)}')">×</button>
+              onclick="event.preventDefault(); removeContact('${esc(c.shareId)}')">×</button>
     </label>`).join('') || '<p class="share-empty">登録された相手はいません</p>';
 }
 function toggleContactDraft(id, on) {
@@ -681,92 +704,188 @@ function applyContacts() {
   closeModal('contactOverlay');
   renderContacts();
 }
-function removeContact(id) {
-  contacts = contacts.filter(x => x !== id);
+async function removeContact(id) {
+  try {
+    await sharePost('removeContact', { shareId: id });
+  } catch (error) {
+    return alert(error.message);
+  }
+  contacts = contacts.filter(c => c.shareId !== id);
   selectedTo.delete(id);
   contactDraft.delete(id);
-  saveContacts();
   renderContacts();
 }
-/** 入力したID + ユーザ一覧で選んだ相手、すべてに送る */
+/** 入力した共有ID + ユーザ一覧で選んだ相手、すべてに送る(送る内容はサーバーが本人の時間割から作る) */
 async function executeSend() {
-  const name = $('myName').value.trim();
-  const typed = $('toId').value.trim().toUpperCase();
-  const qs = Q_NAMES.filter(q => sendQs.includes(q));
+  if (sending) return;
+  const typed = $('toId').value.trim().toLowerCase();
   const targets = [...new Set([...selectedTo, ...(typed ? [typed] : [])])];
-  if (!name) return setSendMsg('あなたの表示名を入力してください');
-  if (typed && !ID_PATTERN.test(typed)) return setSendMsg('相手のユーザIDの形式が正しくありません(例 U-3C9D1X)');
+  if (typed && !SHARE_ID_PATTERN.test(typed)) return setSendMsg('相手のシェアIDの形式が正しくありません(英数字12文字)');
   if (!targets.length) return setSendMsg('送りたい相手のIDを入力するか、ユーザ一覧から選んでください');
-  if (targets.includes(myId())) return setSendMsg('自分自身には送れません');
-  if (!qs.length) return setSendMsg('送るクォーターを1つ以上選んでください');
-  localStorage.setItem(NAME_KEY, name);
-  const data = quartersOf(sendYear)
-    .filter(p => qs.includes(p.name))
-    .map(p => ({
-      year: p.year, yearName: yearNames[p.year] || '', name: p.name,
-      courses: p.courses.map(({ id, day, period, name, teacher, room, colorIdx }) =>
-        ({ id, day, period, name, teacher, room, colorIdx })),
-    }));
-  const results = await Promise.allSettled(targets.map(to => api('send', { body: { to, name, data } })));
-  const okIds = targets.filter((_, i) => results[i].status === 'fulfilled');
-  const ngIds = targets.filter(to => !okIds.includes(to));
-  const label = ids => ids.map(to => names[to] || to).join('、');
-  okIds.forEach(to => { contacts = [to, ...contacts.filter(x => x !== to)].slice(0, 30); });
-  saveContacts();
-  if (okIds.includes(typed)) $('toId').value = '';
-  if (ngIds.length) setSendMsg(`${label(ngIds)} への送信に失敗しました`);
-  else setSendMsg(`${label(okIds)} に ${yearLabel(sendYear)} ${qs.join('・')} を送信しました`, true);
-  renderContacts();
-  refreshExchange();
+  if (targets.includes(me.shareId)) return setSendMsg('自分自身には送れません');
+  // 選んだ年度・Qを、年度ごとにまとめる [{ year, quarters: [1, 2] }, ...](年度は並び順、Qは1〜4の順)
+  const items = years()
+    .map(year => ({ year, quarters: Q_NAMES.filter(q => sendPicks.has(`${year}:${q}`)).map(q => Q_NAMES.indexOf(q) + 1) }))
+    .filter(item => item.quarters.length);
+  if (!items.length) return setSendMsg('送る年度とクォーターを1つ以上選んでください');
+  sending = true;
+  try {
+    const { results } = await sharePost('send', {
+      to: targets, items,
+    });
+    const done = results.filter(r => r.ok);
+    const failed = results.filter(r => !r.ok);
+    if (done.some(r => r.shareId === typed)) $('toId').value = '';
+    const who = list => list.map(r => r.name || nameOf(r.shareId)).join('、');
+    const summary = items.map(i => `${yearLabel(i.year)} ${i.quarters.map(q => `${q}Q`).join('・')}`).join(' / ');
+    const sentText = `${who(done)} に ${summary} を送信しました`;
+    if (!failed.length) setSendMsg(sentText, true);
+    else {
+      const failText = failed.map(r => `${r.name || nameOf(r.shareId)}:${r.message}`).join(' / ');
+      setSendMsg(done.length ? `${sentText}。送れなかった相手 → ${failText}` : failText);
+    }
+    await refreshExchange();
+  } catch (error) {
+    setSendMsg(error.message);
+  } finally {
+    sending = false;
+  }
 }
-/* ----- 受信タブ(表示するだけ) ----- */
+/* ----- 受信タブ(表示するだけ。1件 = 送ってきた人 × 年度。4Q分が一度に届いても1件) ----- */
 function renderInbox() {
   inboxView = null;
   $('receiveContent').innerHTML = inbox.length
     ? `<div class="receive-list">${inbox.map((m, i) => `
         <div class="receive-item" onclick="openInbox(${i})">
           <div>
-            <div class="receive-sender">👤 ${esc(m.name || m.id)}</div>
-            <div class="receive-date">${esc(m.id)} ・ ${esc(summarize(m.data))}</div>
+            <div class="receive-sender">👤 ${esc(m.name)}</div>
+            <div class="receive-date">${esc(itemYearLabel(m))} ・ ${m.quarters.map(q => `${q.quarter}Q`).join(' ')}</div>
           </div>
-          <div class="receive-date">${esc(m.date)}</div>
+          <div class="receive-side">
+            <div class="receive-date">${dateText(m.sent)} ・ あと${daysLeft(m.expires)}日</div>
+            <button type="button" class="btn-mini" onclick="event.stopPropagation(); deleteShare('inbox', ${i})">削除</button>
+          </div>
         </div>`).join('')}</div>`
     : '<p class="share-empty">受信した時間割はありません</p>';
 }
-/** 「2026年度 1Q 2Q / 2025年度 3Q」のような要約(送り主が付けた年度名があればそれを使う) */
-function summarize(data) {
-  const byYear = {};
-  data.forEach(q => (byYear[q.year] ||= { label: q.yearName || `${q.year}年度`, qs: [] }).qs.push(q.name));
-  return Object.values(byYear).map(y => `${y.label} ${y.qs.join(' ')}`).join(' / ');
+/* ----- 送信済みタブ(取り消し用) ----- */
+function renderSent() {
+  $('sentContent').innerHTML = sentList.length
+    ? `<div class="receive-list">${sentList.map((m, i) => `
+        <div class="receive-item" style="cursor:default">
+          <div>
+            <div class="receive-sender">→ ${esc(m.name)}</div>
+            <div class="receive-date">${esc(itemYearLabel(m))} ・ ${m.quarters.map(q => `${q.quarter}Q`).join(' ')}</div>
+          </div>
+          <div class="receive-side">
+            <div class="receive-date">${dateText(m.sent)} ・ あと${daysLeft(m.expires)}日</div>
+            <button type="button" class="btn-mini" onclick="deleteShare('sent', ${i})">取り消す</button>
+          </div>
+        </div>`).join('')}</div>`
+    : '<p class="share-empty">送信した時間割はありません</p>';
 }
-const qKey = q => `${q.year}-${q.name}`;
+/** 受信の削除・送信の取り消し(どちらも、相手側の画面からも消える) */
+async function deleteShare(box, i) {
+  const m = (box === 'inbox' ? inbox : sentList)[i];
+  const text = box === 'inbox'
+    ? `${m.name} さんから届いた${itemYearLabel(m)}の時間割を削除しますか?(相手の送信済みからも消えます)`
+    : `${m.name} さんに送った${itemYearLabel(m)}の時間割を取り消しますか?(相手の受信からも消えます)`;
+  if (!confirm(text)) return;
+  try {
+    await sharePost('delete', { box, peer: m.peer, year: m.year });
+  } catch (error) {
+    return alert(error.message);
+  }
+  await refreshExchange();
+}
+/* ----- 受信した時間割の表示(左右=同じ年度のQ、上下=同じ人から届いた別の年度) ----- */
 function openInbox(i) {
-  inboxView = { index: i, key: inbox[i].data[0] && qKey(inbox[i].data[0]) };
+  inboxView = { index: i, quarter: inbox[i].quarters[0]?.quarter };
   renderInboxView();
 }
-function showInboxQ(key) {
-  inboxView.key = key;
+const showInboxQ = quarter => {
+  inboxView.quarter = quarter;
+  renderInboxView();
+};
+/** 開いている人から届いた年度の番号(inbox の添字)を、西暦順に並べたもの */
+const sameSenderItems = () => inbox.map((m, i) => i)
+  .filter(i => inbox[i].peer === inbox[inboxView.index].peer)
+  .sort((a, b) => inbox[a].year - inbox[b].year);
+function moveInboxQuarter(dir) {
+  const qs = inbox[inboxView.index].quarters.map(q => q.quarter);
+  const next = qs[qs.indexOf(inboxView.quarter) + dir];
+  if (next !== undefined) showInboxQ(next);
+}
+function moveInboxYear(dir) {
+  const list = sameSenderItems();
+  const next = list[list.indexOf(inboxView.index) + dir];
+  if (next === undefined) return;
+  const qs = inbox[next].quarters.map(q => q.quarter);
+  inboxView = { index: next, quarter: qs.includes(inboxView.quarter) ? inboxView.quarter : qs[0] };
   renderInboxView();
 }
 function renderInboxView() {
   const m = inbox[inboxView.index];
-  const q = m.data.find(x => qKey(x) === inboxView.key);
+  const q = m.quarters.find(x => x.quarter === inboxView.quarter) ?? m.quarters[0];
+  const itemsOfSender = sameSenderItems();
+  const yi = itemsOfSender.indexOf(inboxView.index);
+  const qi = m.quarters.indexOf(q);
+  const pill = (label, enabled, click, text) =>
+    `<button type="button" class="nav-pill" aria-label="${label}" onclick="${click}"${enabled ? '' : ' disabled'}>${text}</button>`;
   $('receiveContent').innerHTML = `
-    <button class="btn btn-ghost" style="margin-bottom:10px;" onclick="renderInbox()">← 送信者一覧に戻る</button>
-    <div class="receive-sender" style="font-size:16px;">${esc(m.name || m.id)} さんの時間割</div>
-    <div class="chips">${chips(m.data.map(x =>
-      [`${esc(x.yearName || x.year + '年度')} ${esc(x.name)}`, qKey(x) === inboxView.key, `showInboxQ('${esc(qKey(x))}')`]))}</div>
-    <div style="margin-top:12px;">${q ? previewGridHtml(q.courses || []) : ''}</div>`;
+    <button class="btn btn-ghost" style="margin-bottom:10px;" onclick="renderInbox()">← 受信一覧に戻る</button>
+    <div class="receive-sender" style="font-size:16px;">${esc(m.name)} さんの時間割</div>
+    <div class="share-nav">
+      ${pill('前の年度', yi > 0, 'moveInboxYear(-1)', '▲')}
+      <span class="share-nav-label">${esc(itemYearLabel(m))}</span>
+      ${pill('次の年度', yi < itemsOfSender.length - 1, 'moveInboxYear(1)', '▼')}
+      <span class="share-nav-gap"></span>
+      ${pill('前のQ', qi > 0, 'moveInboxQuarter(-1)', '＜')}
+      <span class="share-nav-label">${q.quarter}Q</span>
+      ${pill('次のQ', qi < m.quarters.length - 1, 'moveInboxQuarter(1)', '＞')}
+    </div>
+    <div class="chips">${chips(m.quarters.map(x => [`${x.quarter}Q`, x === q, `showInboxQ(${x.quarter})`]))}</div>
+    <div style="margin-top:12px;">${previewGridHtml(q.courses, true)}</div>
+    <p class="share-hint">← → キーでQ、↑ ↓ キーで年度を移動できます。講義をタップすると詳細が出ます</p>`;
 }
-/** 表の読み取り専用プレビュー(.preview-grid を使用) */
-function previewGridHtml(list) {
+// 受信した時間割を開いているときの矢印キー(モーダルが開いている間はメインの表のキー操作は止まっている)
+document.addEventListener('keydown', e => {
+  if (!inboxView || !$('exchangeOverlay').classList.contains('open') || $('receivePane').style.display === 'none') return;
+  if ($('shareCourseOverlay').classList.contains('open')) return; // 講義の詳細を開いている間は動かさない
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  const move = {
+    ArrowLeft: () => moveInboxQuarter(-1), ArrowRight: () => moveInboxQuarter(1),
+    ArrowUp: () => moveInboxYear(-1), ArrowDown: () => moveInboxYear(1),
+  }[e.key];
+  if (!move) return;
+  e.preventDefault();
+  move();
+});
+/** 受信した時間割の講義をタップしたときの詳細(表示のみ) */
+function openShareCourse(day, period) {
+  const m = inbox[inboxView.index];
+  const q = m.quarters.find(x => x.quarter === inboxView.quarter);
+  const c = q?.courses.find(x => x.day === day && x.period === period);
+  if (!c) return;
+  const p = PERIODS.find(x => x.id === c.period);
+  $('shareCourseName').textContent = c.name;
+  $('shareCourseTeacher').textContent = c.teacher || '(未設定)';
+  $('shareCourseRoom').textContent = c.room || '(未設定)';
+  $('shareCourseTime').textContent = `${DAYS[c.day - 1]}曜日 ${p.label}(${p.time})`;
+  $('shareCourseFrom').textContent = `${m.name} さん・${itemYearLabel(m)} ${q.quarter}Q`;
+  openModal('shareCourseOverlay');
+}
+/** 表の読み取り専用プレビュー(.preview-grid を使用)。list は共有で届いた講義 [{ day: 1〜6, period, name, room, color }] */
+function previewGridHtml(list, tappable = false) {
   const head = DAYS.map(d => `<div class="p-day-head">${d}</div>`).join('');
   const rows = PERIODS.map((p, r) => {
-    const cells = DAYS.map(day => {
-      const c = list.find(x => x.day === day && x.period === p.id);
+    const cells = DAYS.map((day, d) => {
+      const c = list.find(x => x.day === d + 1 && x.period === p.id);
       if (!c) return `<div class="p-cell ${zebra(r)}"></div>`;
       const room = c.room ? `<div class="c-room">${esc(c.room)}</div>` : '';
-      return `<div class="p-cell ${zebra(r)}" style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
+      const tap = tappable ? ` onclick="openShareCourse(${c.day}, ${c.period})"` : '';
+      return `<div class="p-cell ${zebra(r)}${isDark(bgOf(c)) ? ' on-dark' : ''}"${tap} style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
     }).join('');
     return `<div class="p-period-cell ${zebra(r)}"><div class="p-label">${p.label}</div></div>${cells}`;
   }).join('');

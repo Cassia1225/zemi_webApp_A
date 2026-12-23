@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>時間割</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&display=swap" />
   <link rel="stylesheet" href="../../css/timetable.css" />
 </head>
 
@@ -28,7 +27,7 @@
       </button>
 
       <div class="header-actions">
-        <!-- 送信/受信は古い timetable.php（URLの me を本人扱い）を廃止したため外した。新しい共有（timetable_shares）ができたら戻す -->
+        <button class="btn btn-primary" onclick="openExchangeModal()">送信/受信</button>
         <select class="btn-mode-select" aria-label="モード選択" onchange="setMode(this.value)">
           <option value="view">講義確認・登録</option>
           <option value="delete">講義削除</option>
@@ -85,9 +84,6 @@
         <div class="color-row" id="colorRow"></div>
       </div>
 
-      <label class="field">メモ
-        <textarea id="fMemo" maxlength="2000"></textarea>
-      </label>
       <div class="form-error" id="fSaveError" role="alert" hidden></div>
 
       <div class="modal-actions">
@@ -109,7 +105,6 @@
         <div class="view-meta-row"><span class="view-meta-label">講師</span><span id="viewTeacher"></span></div>
         <div class="view-meta-row"><span class="view-meta-label">場所</span><span id="viewRoom"></span></div>
         <div class="view-meta-row"><span class="view-meta-label">時間</span><span id="viewTime"></span></div>
-        <div class="view-meta-row" id="viewMemoRow" hidden><span class="view-meta-label">メモ</span><span id="viewMemo"></span></div>
       </div>
 
       <div class="modal-actions" style="margin-top:18px">
@@ -128,33 +123,26 @@
       <div class="tab-row">
         <button class="tab-btn on" id="tabSend" onclick="showExchangeTab('send')">送信</button>
         <button class="tab-btn" id="tabReceive" onclick="showExchangeTab('receive')">受信</button>
+        <button class="tab-btn" id="tabSent" onclick="showExchangeTab('sent')">送信済み</button>
       </div>
 
       <!-- 送信タブ -->
       <div id="sendPane">
-        <div class="field">あなたのユーザID(仮)
+        <div class="field">あなたのシェアID(相手に伝えるID)
           <div class="share-id-row">
             <span class="share-my-id" id="myIdText"></span>
             <button class="btn btn-ghost" onclick="copyMyId(this)">コピー</button>
           </div>
         </div>
 
-        <div class="field">あなたの表示名(相手に見える名前)
-          <input id="myName" placeholder="山田 太郎" maxlength="30" />
-        </div>
-
-        <div class="field">送りたい相手のユーザID
-          <input id="toId" placeholder="例 U-3C9D1X" maxlength="8" />
+        <div class="field">送りたい相手のシェアID
+          <input id="toId" placeholder="例 k3m9x2q7v4ab" maxlength="12" autocomplete="off" />
           <button type="button" class="btn btn-ghost contact-btn" id="contactBtn" style="display:none;" onclick="openContactModal()"></button>
           <div id="selectedList"></div>
         </div>
 
-        <div class="field">送る年度
-          <div class="chips" id="sendYearRow"></div>
-        </div>
-
-        <div class="field">送るクォーター
-          <div class="chips" id="sendQRow"></div>
+        <div class="field">送る時間割(年度ごとに、送るクォーターを選ぶ)
+          <div id="sendPickRow"></div>
         </div>
 
         <div class="send-msg" id="sendMsg"></div>
@@ -165,9 +153,18 @@
         </div>
       </div>
 
-      <!-- 受信タブ(誰から届いたか → 名前をタップで時間割を表示。表示のみ) -->
+      <!-- 受信タブ(誰から届いたか → タップで時間割を表示。表示のみ。左右の矢印=Q、上下の矢印=年度) -->
       <div id="receivePane" style="display:none;">
         <div id="receiveContent"></div>
+        <div class="modal-actions" style="margin-top:18px;">
+          <span></span>
+          <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
+        </div>
+      </div>
+
+      <!-- 送信済みタブ(送った時間割の一覧。取り消すと相手の受信からも消える) -->
+      <div id="sentPane" style="display:none;">
+        <div id="sentContent"></div>
         <div class="modal-actions" style="margin-top:18px;">
           <span></span>
           <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
@@ -184,6 +181,25 @@
       <div class="modal-actions" style="margin-top:18px;">
         <button class="btn btn-ghost" onclick="closeModal('contactOverlay')">キャンセル</button>
         <button class="btn btn-primary" onclick="applyContacts()">決定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 受信した時間割の講義の詳細(表示のみ) -->
+  <div class="modal-overlay" id="shareCourseOverlay">
+    <div class="modal lg">
+      <div class="view-course-name" id="shareCourseName"></div>
+
+      <div class="view-course-meta">
+        <div class="view-meta-row"><span class="view-meta-label">講師</span><span id="shareCourseTeacher"></span></div>
+        <div class="view-meta-row"><span class="view-meta-label">場所</span><span id="shareCourseRoom"></span></div>
+        <div class="view-meta-row"><span class="view-meta-label">時間</span><span id="shareCourseTime"></span></div>
+        <div class="view-meta-row"><span class="view-meta-label">送り主</span><span id="shareCourseFrom"></span></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:18px">
+        <span></span>
+        <button class="btn btn-ghost" onclick="closeModal('shareCourseOverlay')">閉じる</button>
       </div>
     </div>
   </div>
@@ -209,7 +225,7 @@
     <div class="modal">
       <h2>年度の名前を変更</h2>
       <label class="field">
-        <input id="renameYearInput" maxlength="120" maxlength="20" aria-label="年度の表示名"
+        <input id="renameYearInput" maxlength="20" aria-label="年度の表示名"
                onkeydown="if (event.key === 'Enter') applyYearRename()" />
       </label>
       <div class="modal-actions">
@@ -221,6 +237,6 @@
 
   <!-- API の返し方を変えたときは ?v= を上げて、古い JS がキャッシュから使われないようにする -->
   <script src="/js/api.js?v=3" data-screen="timetable"></script>
-  <script src="timetable.js?v=3"></script>
+  <script src="timetable.js?v=7"></script>
 </body>
 </html>

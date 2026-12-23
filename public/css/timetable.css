@@ -8,7 +8,8 @@
 
 body.timetable {
   margin: 0;
-  font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  /* Google Fonts は使わず、PC に入っている文字を使う(Windows: 游ゴシック・メイリオ、Mac: ヒラギノ) */
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', 'Noto Sans JP', sans-serif;
   background: #FAF7EF;
   color: #2E2C27;
   padding: clamp(8px, 2.5vh, 24px) clamp(8px, 2.5vw, 20px);
@@ -47,7 +48,8 @@ body.timetable {
 .timetable h2,
 .timetable .day-head,
 .timetable .view-course-name {
-  font-family: 'Shippori Mincho', serif;
+  /* 見出しは明朝体(Windows: 游明朝、Mac: ヒラギノ明朝) */
+  font-family: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', 'MS PMincho', serif;
   color: #24344D;
 }
 
@@ -92,6 +94,20 @@ body.timetable {
 
 .timetable .btn-mode-select:hover {
   background: #EFEADD;
+}
+
+/* 狭い画面や長い年度名でも、右上の「送信/受信」「モード」が画面の外に出ないようにする */
+.timetable .header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.timetable .year-btn {
+  max-width: 52vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 年度メニュー(各年度の右端に ✎ を置く独自プルダウン) */
@@ -478,7 +494,7 @@ body.timetable.delete-mode .delete-btn {
 
 /* 曜日・時限のプルダウン(.slot-row 内)も .field の中にあるので、ここで共通に指定される */
 .timetable .field select,
-.timetable .field :is(input, textarea) {
+.timetable .field input {
   width: 100%;
   margin-top: 4px;
   padding: 9px 10px;
@@ -562,6 +578,31 @@ body.timetable.delete-mode .delete-btn {
   cursor: pointer;
 }
 
+/* 好きな色を選ぶ丸(中の <input type="color"> を透明にして重ね、タップするとカラーパレットが開く) */
+.timetable .swatch-custom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-style: dashed;
+  color: #8A8676;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.timetable .swatch-custom input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .timetable .swatch.selected {
   border: 2px solid #24344D;
 }
@@ -608,7 +649,7 @@ body.timetable.delete-mode .delete-btn {
   }
 
   .timetable .field select,
-  .timetable .field :is(input, textarea) {
+  .timetable .field input {
     padding: 10px;
     font-size: 16px;
   }
@@ -656,6 +697,73 @@ body.timetable.delete-mode .delete-btn {
 }
 
 .timetable .receive-date {
+  font-size: 12px;
+  color: #8A8676;
+}
+
+/* 受信・送信済みの一覧:右側に日付と、削除(取り消し)ボタン */
+.timetable .receive-item > div:first-child {
+  min-width: 0;
+}
+
+.timetable .receive-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.timetable .btn-mini {
+  padding: 3px 10px;
+  border: 1px solid #C97B7B;
+  border-radius: 6px;
+  background: none;
+  color: #B23A3A;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 受信した時間割の表示:年度(▲▼)とQ(＜＞)の移動 */
+.timetable .share-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 8px;
+}
+
+.timetable .nav-pill {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #24344D;
+  color: #FAF7EF;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.timetable .nav-pill:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.timetable .share-nav-label {
+  min-width: 3.2em;
+  text-align: center;
+  font-weight: 700;
+  color: #24344D;
+}
+
+.timetable .share-nav-gap {
+  flex: 1;
+}
+
+.timetable .share-hint {
+  margin: 10px 0 0;
   font-size: 12px;
   color: #8A8676;
 }
@@ -711,6 +819,25 @@ body.timetable.delete-mode .delete-btn {
   align-items: center;
   text-align: center;
   word-break: break-all;
+}
+
+/* 暗い色の講義は、文字を白くする */
+.timetable .cell.on-dark,
+.timetable .p-cell.on-dark,
+.timetable .cell.on-dark .c-name,
+.timetable .p-cell.on-dark .c-name,
+.timetable .cell.on-dark .c-room,
+.timetable .p-cell.on-dark .c-room {
+  color: #fff;
+}
+
+/* 受信した時間割の講義:タップで詳細 */
+.timetable .p-cell[onclick] {
+  cursor: pointer;
+}
+
+.timetable .p-cell[onclick]:active {
+  filter: brightness(.93);
 }
 
 .timetable .p-cell .c-name {
@@ -851,6 +978,26 @@ body.timetable.delete-mode .delete-btn {
   min-width: 0;
 }
 
+/* 送る時間割:年度ごとの行に、1Q〜4Q のチップを並べる */
+.timetable .send-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.timetable .send-pick-year {
+  flex: 0 0 7.5em;
+  font-size: 13px;
+  font-weight: 700;
+  color: #24344D;
+}
+
+.timetable .send-pick-row .chips {
+  margin-top: 0;
+}
+
 .timetable .send-msg {
   font-size: 13px;
   min-height: 1.4em;
@@ -874,6 +1021,3 @@ body.timetable.delete-mode .delete-btn {
 .timetable .share-empty.error {
   color: #B23A3A;
 }
-
-.timetable #viewMemoRow[hidden] { display: none; }
-.timetable #viewMemo { white-space: pre-wrap; }

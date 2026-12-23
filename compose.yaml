@@ -1,0 +1,44 @@
+# 大学の PC 用（Render では使わない）。手順は README の「大学の PC で動かす」
+# 起動：docker compose up -d --build → http://localhost:8000
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: zemi
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を書いてください}
+      POSTGRES_DB: zemi
+    volumes:
+      - pgdata:/var/lib/postgresql        # DB の中身を残す（18 からこの場所）
+    healthcheck:                          # DB が応答するまで web を待たせる
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U zemi -d zemi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:10000"            # この PC からだけ開ける
+    environment:
+      DATABASE_URL: postgresql://zemi:${DB_PASSWORD}@db:5432/zemi?sslmode=disable
+      APP_ENV: local
+      APP_URL: http://localhost:8000
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      TRANSFER_CODE_KEY: ${TRANSFER_CODE_KEY:-}
+      TRANSFER_OWNER_MAX_BYTES: ${TRANSFER_OWNER_MAX_BYTES:-}
+      TRANSFER_OWNER_MAX_ITEMS: ${TRANSFER_OWNER_MAX_ITEMS:-}
+      TRANSFER_TOTAL_MAX_BYTES: ${TRANSFER_TOTAL_MAX_BYTES:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+    volumes:
+      - storage:/var/www/html/storage     # メールログを残す
+
+volumes:
+  pgdata:
+  storage:

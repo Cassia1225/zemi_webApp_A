@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文豪タイピング</title>
+<script>document.documentElement.style.visibility = 'hidden';</script>
+<noscript><style>html { visibility: visible !important; }</style></noscript>
+</head>
+<body class="play" data-state="ready">
+<header class="topbar">
+  <a class="back" href="index.html">やめる</a>
+</header>
+
+<main class="card">
+  <h1 class="cite"><span id="c-title"></span> <small id="c-info"></small></h1>
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="ready" id="ready">
+    <button class="startpanel" id="start" type="button"><b>スタート</b><span id="lead"></span></button>
+    <p class="hint"><span id="amount"></span>時間は最初の1打から計ります。<span class="for-keys">スペースキーでも始められます。途中でEscキーを押すとやり直せます。</span></p>
+  </section>
+
+  <section class="desk" id="desk" hidden>
+    <div class="writing">
+      <dl class="stats">
+        <div><dt>文</dt><dd><span id="s-line">1</span>/<span id="s-lines"></span></dd></div>
+        <div><dt>時間</dt><dd id="s-time">0.0</dd></div>
+        <div><dt>打/分</dt><dd id="s-kpm">0</dd></div>
+        <div><dt>正確さ</dt><dd id="s-acc">100%</dd></div>
+      </dl>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="sheet" id="sheet"></div>
+      <p class="romaji" id="romaji" aria-live="off"></p>
+      <p class="nextline" id="nextline"></p>
+      <p class="ime" id="ime" role="status" hidden>日本語入力がオンになっています。半角英数に切り替えてください。</p>
+    </div>
+    <div class="keyboard" id="keyboard" aria-label="画面のキーボード">
+      <div class="krow"><button type="button" tabindex="-1" data-key="q">q</button><button type="button" tabindex="-1" data-key="w">w</button><button type="button" tabindex="-1" data-key="e">e</button><button type="button" tabindex="-1" data-key="r">r</button><button type="button" tabindex="-1" data-key="t">t</button><button type="button" tabindex="-1" data-key="y">y</button><button type="button" tabindex="-1" data-key="u">u</button><button type="button" tabindex="-1" data-key="i">i</button><button type="button" tabindex="-1" data-key="o">o</button><button type="button" tabindex="-1" data-key="p">p</button></div>
+      <div class="krow"><button type="button" tabindex="-1" data-key="a">a</button><button type="button" tabindex="-1" data-key="s">s</button><button type="button" tabindex="-1" data-key="d">d</button><button type="button" tabindex="-1" data-key="f">f</button><button type="button" tabindex="-1" data-key="g">g</button><button type="button" tabindex="-1" data-key="h">h</button><button type="button" tabindex="-1" data-key="j">j</button><button type="button" tabindex="-1" data-key="k">k</button><button type="button" tabindex="-1" data-key="l">l</button><button type="button" tabindex="-1" data-key="-">ー</button></div>
+      <div class="krow"><button type="button" tabindex="-1" data-key="z">z</button><button type="button" tabindex="-1" data-key="x">x</button><button type="button" tabindex="-1" data-key="c">c</button><button type="button" tabindex="-1" data-key="v">v</button><button type="button" tabindex="-1" data-key="b">b</button><button type="button" tabindex="-1" data-key="n">n</button><button type="button" tabindex="-1" data-key="m">m</button><button type="button" tabindex="-1" data-key=",">、</button><button type="button" tabindex="-1" data-key=".">。</button></div>
+    </div>
+  </section>
+
+  <section class="result" id="result" tabindex="-1" hidden>
+    <div>
+    <p class="grade" id="grade"><b id="r-rank"></b><span id="r-title"></span></p>
+    <p class="torank" id="r-next"></p>
+    <dl class="stats big">
+      <div><dt>打/分</dt><dd id="r-kpm"></dd></div>
+      <div><dt>正確さ</dt><dd id="r-acc"></dd></div>
+      <div><dt>時間</dt><dd id="r-time"></dd></div>
+      <div><dt>打ち間違い</dt><dd id="r-miss"></dd></div>
+    </dl>
+    <form class="save" id="save">
+      <label for="name">筆名</label>
+      <input id="name" name="name" maxlength="12" autocomplete="nickname" required>
+      <button class="btn main">記録を残す</button>
+    </form>
+    <p class="actions">
+      <button class="btn" id="retry" type="button">もう一度書く</button>
+      <a class="btn" id="another" href="play.html?random=1">次の作品へ（ランダム）</a>
+      <a class="btn" data-game-select href="../../game_select.html">ゲーム選択へ戻る</a>
+    </p>
+    <blockquote><span id="whole"></span><cite id="w-cite"></cite></blockquote>
+    </div>
+    <section class="ranks">
+      <h2>ランク基準表</h2>
+      <div class="framed" data-rank-table></div>
+    </section>
+  </section>
+
+  <section class="ranking" id="ranking">
+    <h2>この一節の記録</h2>
+    <p id="norecord">まだ記録がありません。</p>
+    <div class="framed" id="recordbox" hidden><table id="records">
+      <thead><tr><th>順位</th><th>筆名</th><th>ランク</th><th>打/分</th><th>正確さ</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>出典：<span id="f-work"></span>（<a id="f-link" href="https://www.aozora.gr.jp/">青空文庫</a>）　底本：<span id="f-source"></span>　一部抜粋・読みがなを補足</p>
+</footer>
+
+<script src="loader.js"></script>
+<script>
+loadTyping(['common.js', 'play.js', 'history.js', 'game.js']);
+</script>
+</body>
+</html>

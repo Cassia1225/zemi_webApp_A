@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文豪タイピング</title>
+<script>document.documentElement.style.visibility = 'hidden';</script>
+<noscript><style>html { visibility: visible !important; }</style></noscript>
+</head>
+<body>
+<header class="topbar"><a class="back" data-game-select href="../../game_select.html">ゲーム選択へ戻る</a></header>
+
+<main class="card">
+  <h1>文豪タイピング</h1>
+  <p class="sub">名作の一節をローマ字で打つゲームです。全<span id="count"></span>種類からランダムで出題されます。</p>
+
+  <div class="board">
+    <a class="startpanel" id="go" href="play.html?random=1"><b>スタート</b><span class="for-keys">Space キーを押してはじめる</span></a>
+
+    <section class="ranks">
+      <h2>ランク基準表</h2>
+      <div class="framed" data-rank-table></div>
+      <p class="note">打/分は、1分あたりに正しく打てた文字数です。打ち間違いは入りません。</p>
+    </section>
+
+    <aside class="side">
+      <p class="best" id="best">ベスト記録: --- 打/分</p>
+      <section class="history">
+        <h2>プレイ履歴</h2>
+        <p class="none" id="nohistory">まだ記録がありません。</p>
+        <ol id="history"></ol>
+      </section>
+      <p class="pick"><a class="btn" href="list.html">作品を選んで始める</a></p>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>作品はいずれも著作権の保護期間が満了したものです。本文は<a href="https://www.aozora.gr.jp/">青空文庫</a>の公開テキストから一部を抜粋し、読みがなを補いました。</p>
+</footer>
+
+<script src="loader.js"></script>
+<script>
+loadTyping(['common.js', 'history.js', 'home.js'], function () {
+  document.getElementById('count').textContent = Object.keys(PASSAGES).length;
+});
+</script>
+</body>
+</html>
