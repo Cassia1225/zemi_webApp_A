@@ -8,7 +8,8 @@
 
 body.timetable {
   margin: 0;
-  font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  /* Google Fonts は使わず、PC に入っている文字を使う(Windows: 游ゴシック・メイリオ、Mac: ヒラギノ) */
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', 'Noto Sans JP', sans-serif;
   background: #FAF7EF;
   color: #2E2C27;
   padding: clamp(8px, 2.5vh, 24px) clamp(8px, 2.5vw, 20px);
@@ -47,7 +48,8 @@ body.timetable {
 .timetable h2,
 .timetable .day-head,
 .timetable .view-course-name {
-  font-family: 'Shippori Mincho', serif;
+  /* 見出しは明朝体(Windows: 游明朝、Mac: ヒラギノ明朝) */
+  font-family: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', 'MS PMincho', serif;
   color: #24344D;
 }
 
@@ -829,6 +831,15 @@ body.timetable.delete-mode .delete-btn {
   color: #fff;
 }
 
+/* 受信した時間割の講義:タップで詳細 */
+.timetable .p-cell[onclick] {
+  cursor: pointer;
+}
+
+.timetable .p-cell[onclick]:active {
+  filter: brightness(.93);
+}
+
 .timetable .p-cell .c-name {
   font-weight: 700;
   line-height: 1.2;
@@ -965,6 +976,26 @@ body.timetable.delete-mode .delete-btn {
 .timetable .contact-name {
   flex: 1;
   min-width: 0;
+}
+
+/* 送る時間割:年度ごとの行に、1Q〜4Q のチップを並べる */
+.timetable .send-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.timetable .send-pick-year {
+  flex: 0 0 7.5em;
+  font-size: 13px;
+  font-weight: 700;
+  color: #24344D;
+}
+
+.timetable .send-pick-row .chips {
+  margin-top: 0;
 }
 
 .timetable .send-msg {

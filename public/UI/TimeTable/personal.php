@@ -6,9 +6,9 @@ declare(strict_types=1);
 //   GET  ?box=inbox      受信箱(相手 × 年度ごとに1件。4Q分が一度に届いても1件)
 //   GET  ?box=sent       送信済み(取り消し用。同じく 相手 × 年度ごとに1件)
 //   GET  ?box=contacts   自分の共有IDと、送信先に使える相手のリスト
-//   POST ?action=send           {to:[共有ID…], year, quarters:[1〜4…]} 送った時点の写しを渡す
+//   POST ?action=send           {to:[シェアID…], items:[{year, quarters:[1〜4…]}…]} 送った時点の写しを渡す(年度ごとに別のQを選べる)
 //   POST ?action=delete         {box:'inbox'|'sent', peer, year} 受信側は削除、送信側は取り消し(どちらも双方から消える)
-//   POST ?action=removeContact  {shareId} 相手リストから外す
+//   POST ?action=removeContact  {shareId} 相手リストから外す(shareId = シェアID)
 //   上のどれでもない GET / POST は、これまでどおり本人の時間割の読み込み・保存
 
 require __DIR__ . '/../../../src/bootstrap.php';
@@ -17,7 +17,7 @@ require __DIR__ . '/../../../src/timetable.php';
 const SHARE_ID_PATTERN = '/^[a-z0-9]{12}$/D'; // users.public_share_id の形(Register.php の new_share_id)
 const SHARE_DAYS = 30;                        // 送ってから自動で消えるまでの日数
 const SHARE_MAX_RECIPIENTS = 50;              // 1回に送れる相手の人数
-const SHARE_MAX_QUARTERS = 99;                // 宛先1人あたりのQ数の上限(年度は1回に1つなので、実際は最大4)
+const SHARE_MAX_QUARTERS = 99;                // 宛先1人あたりに送る件数(選んだ年度・Qの合計)の上限
 
 /** 共有IDの入力を整える。形が違えば null */
 function share_id(mixed $value): ?string
@@ -95,27 +95,51 @@ function share_contacts(PDO $pdo, array $me): array
 function share_send(PDO $pdo, array $me, array $input): array
 {
     $to = $input['to'] ?? null;
-    $quarters = $input['quarters'] ?? null;
+    $items = $input['items'] ?? null;
     if (!is_array($to) || !array_is_list($to) || $to === [] || count($to) > SHARE_MAX_RECIPIENTS) {
         throw new InvalidArgumentException('送信先は1〜' . SHARE_MAX_RECIPIENTS . '人で指定してください。');
     }
-    $year = timetable_number($input['year'] ?? null, 2000, 2100);
-    if (!is_array($quarters) || !array_is_list($quarters) || $quarters === [] || count($quarters) > SHARE_MAX_QUARTERS) {
-        throw new InvalidArgumentException('送るクォーターを1つ以上選んでください。');
+    if (!is_array($items) || !array_is_list($items) || $items === [] || count($items) > 101) {
+        throw new InvalidArgumentException('送る年度とクォーターを1つ以上選んでください。');
     }
-    $quarters = array_values(array_unique(array_map(fn($q): int => timetable_number($q, 1, 4), $quarters)));
-    sort($quarters);
+    // 年度ごとの送るQ [年度 => [Q…]]。同じ年度が複数あれば、Qをまとめる
+    $picks = [];
+    foreach ($items as $item) {
+        $quarters = is_array($item) ? ($item['quarters'] ?? null) : null;
+        if (!is_array($quarters) || !array_is_list($quarters) || $quarters === [] || count($quarters) > 4) {
+            throw new InvalidArgumentException('送るクォーターを1つ以上選んでください。');
+        }
+        $year = timetable_number($item['year'] ?? null, 2000, 2100);
+        foreach ($quarters as $quarter) {
+            $picks[$year][timetable_number($quarter, 1, 4)] = true;
+        }
+    }
+    ksort($picks);
+    $total = 0;
+    foreach ($picks as $year => $quarters) {
+        ksort($quarters);
+        $picks[$year] = array_keys($quarters);
+        $total += count($quarters);
+    }
+    if ($total > SHARE_MAX_QUARTERS) {
+        throw new InvalidArgumentException('1人に送れるのは、年度とクォーターの合計で' . SHARE_MAX_QUARTERS . '件までです。');
+    }
 
     // 送る内容:本人の時間割のうち、選んだ年度・Qの講義(講義がないQは空のまま送る。メモ・seriesId は含めない)
     $state = timetable_state($pdo, (int) $me['id']);
     $yearNames = array_column($state['years'], 'name', 'year');
-    if (!array_key_exists($year, $yearNames)) {
-        throw new InvalidArgumentException('その年度の時間割がありません。');
+    $byYearQuarter = [];
+    foreach ($picks as $year => $quarters) {
+        if (!array_key_exists($year, $yearNames)) {
+            throw new InvalidArgumentException('その年度の時間割がありません。');
+        }
+        $byYearQuarter[$year] = array_fill_keys($quarters, []);
     }
-    $byQuarter = array_fill_keys($quarters, []);
     foreach ($state['courses'] as $course) {
-        if ((int) $course['year'] === $year && isset($byQuarter[(int) $course['quarter']])) {
-            $byQuarter[(int) $course['quarter']][] = [
+        $y = (int) $course['year'];
+        $q = (int) $course['quarter'];
+        if (isset($byYearQuarter[$y][$q])) {
+            $byYearQuarter[$y][$q][] = [
                 'day' => (int) $course['day'], 'period' => (int) $course['period'], 'name' => $course['name'],
                 'teacher' => $course['teacher'], 'room' => $course['room'], 'color' => $course['color'],
             ];
@@ -132,7 +156,7 @@ function share_send(PDO $pdo, array $me, array $input): array
         $shareId = share_id($raw);
         $label = mb_substr(trim($raw), 0, 40);
         if ($shareId === null) {
-            $results[] = ['shareId' => $label, 'ok' => false, 'message' => 'ユーザIDの形式が正しくありません。'];
+            $results[] = ['shareId' => $label, 'ok' => false, 'message' => 'シェアIDの形式が正しくありません。'];
         } elseif ($shareId === $me['public_share_id']) {
             $results[] = ['shareId' => $shareId, 'ok' => false, 'message' => '自分自身には送れません。'];
         } else {
@@ -142,9 +166,9 @@ function share_send(PDO $pdo, array $me, array $input): array
                 $targets[$shareId] = $user;
             } elseif (!rate_limit_allow('share_lookup:' . $me['id'])) {
                 // 見つからない確認が続いたときだけ数える(IDの総当たりを防ぐ)
-                $results[] = ['shareId' => $shareId, 'ok' => false, 'message' => 'IDの確認の回数が多すぎます。15分ほど待ってからお試しください。'];
+                $results[] = ['shareId' => $shareId, 'ok' => false, 'message' => 'シェアIDの確認の回数が多すぎます。15分ほど待ってからお試しください。'];
             } else {
-                $results[] = ['shareId' => $shareId, 'ok' => false, 'message' => 'ユーザIDが見つかりません。'];
+                $results[] = ['shareId' => $shareId, 'ok' => false, 'message' => 'シェアIDが見つかりません。'];
             }
         }
     }
@@ -164,11 +188,13 @@ function share_send(PDO $pdo, array $me, array $input): array
     $sent = 0;
     $pdo->beginTransaction();
     foreach ($targets as $shareId => $user) {
-        foreach ($quarters as $quarter) {
-            $upsert->execute([
-                $me['id'], $user['id'], $year, $quarter, $yearNames[$year],
-                json_encode($byQuarter[$quarter], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), SHARE_DAYS,
-            ]);
+        foreach ($picks as $year => $quarters) {
+            foreach ($quarters as $quarter) {
+                $upsert->execute([
+                    $me['id'], $user['id'], $year, $quarter, $yearNames[$year],
+                    json_encode($byYearQuarter[$year][$quarter], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), SHARE_DAYS,
+                ]);
+            }
         }
         $remember->execute([$me['id'], $user['id']]); // 送れた相手だけを相手リストに入れる
         $results[] = ['shareId' => $shareId, 'ok' => true, 'name' => $user['display_name']];
@@ -210,7 +236,7 @@ function share_remove_contact(PDO $pdo, int $userId, array $input): array
 {
     $shareId = share_id($input['shareId'] ?? null);
     if ($shareId === null) {
-        throw new InvalidArgumentException('相手のユーザIDを確認してください。');
+        throw new InvalidArgumentException('相手のシェアIDを確認してください。');
     }
     $stmt = $pdo->prepare(
         'DELETE FROM timetable_share_contacts
