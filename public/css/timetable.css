@@ -576,6 +576,31 @@ body.timetable.delete-mode .delete-btn {
   cursor: pointer;
 }
 
+/* 好きな色を選ぶ丸(中の <input type="color"> を透明にして重ね、タップするとカラーパレットが開く) */
+.timetable .swatch-custom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-style: dashed;
+  color: #8A8676;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.timetable .swatch-custom input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .timetable .swatch.selected {
   border: 2px solid #24344D;
 }
@@ -792,6 +817,16 @@ body.timetable.delete-mode .delete-btn {
   align-items: center;
   text-align: center;
   word-break: break-all;
+}
+
+/* 暗い色の講義は、文字を白くする */
+.timetable .cell.on-dark,
+.timetable .p-cell.on-dark,
+.timetable .cell.on-dark .c-name,
+.timetable .p-cell.on-dark .c-name,
+.timetable .cell.on-dark .c-room,
+.timetable .p-cell.on-dark .c-room {
+  color: #fff;
 }
 
 .timetable .p-cell .c-name {

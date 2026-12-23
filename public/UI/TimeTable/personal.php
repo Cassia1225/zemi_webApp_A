@@ -279,7 +279,8 @@ try {
         $state = timetable_state($pdo, $userId);
     }
     $pdo->commit();
-    api_ok(['csrfToken' => $csrfToken] + $state);
+    // shareId は送信/受信の画面で自分のIDを表示するため(共有用の表が未作成でも表示できる)
+    api_ok(['csrfToken' => $csrfToken, 'shareId' => $me['public_share_id']] + $state);
 } catch (InvalidArgumentException $error) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

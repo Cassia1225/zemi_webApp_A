@@ -25,6 +25,11 @@ const PERIODS = ['9:00〜10:40', '10:55〜12:35', '13:25〜15:05', '15:20〜17:0
 /** 講義の背景色。講義には番号 colorIdx で保存する */
 const PALETTE = ['#AFD9F5', '#A9BEF2', '#BEE3A8', '#D6DE9C', '#F3E48F', '#F6C99A', '#F3B49C', '#F3C6E2', '#D6C6F0'];
 const bgOf = c => /^#[a-f0-9]{6}$/i.test(c.color) ? c.color : PALETTE[c.colorIdx] ?? PALETTE[0];
+/** 暗い背景色では文字を白にする(自由に選んだ色でも読めるように) */
+const isDark = bg => {
+  const n = parseInt(bg.slice(1), 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
+};
 const zebra = r => (r % 2 ? 'row-odd' : 'row-even');
 /** 年度は4月始まり(2026/4〜2027/3 = 2026年度) */
 const fiscalYear = (d = new Date()) => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
@@ -230,7 +235,8 @@ function renderCell(day, periodId, zebraClass) {
   const attrs = `class="${cls}" onclick="tapCell('${day}', ${periodId})"`;
   if (!c) return `<div ${attrs}></div>`;
   const room = c.room ? `<div class="c-room">${esc(c.room)}</div>` : '';
-  return `<div ${attrs} style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
+  const bg = bgOf(c);
+  return `<div class="${cls}${isDark(bg) ? ' on-dark' : ''}" onclick="tapCell('${day}', ${periodId})" style="background:${bg}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
 }
 /** コマをタップ:削除モードなら選択の切り替え、通常なら詳細 or 新規登録 */
 function tapCell(day, period) {
@@ -430,9 +436,31 @@ function toggleQ(q) {
 }
 /** 色の選択パレット */
 function renderColors() {
-  $('colorRow').innerHTML = PALETTE.map((bg, i) => `
-    <div class="swatch${i === draft.colorIdx ? ' selected' : ''}" style="background:${bg}"
-         onclick="draft.colorIdx = ${i}; renderColors()"></div>`).join('');
+  const current = bgOf(draft).toUpperCase();
+  const custom = !PALETTE.includes(current); // パレット以外の色を選んでいるか
+  // 既存の9色は、すぐ選べるようにそのまま並べる。最後の丸は、カラーパレットから好きな色を選ぶ入口
+  $('colorRow').innerHTML = PALETTE.map(bg => `
+    <div class="swatch${bg === current ? ' selected' : ''}" style="background:${bg}" onclick="pickColor('${bg}')"></div>`).join('')
+    + `<label class="swatch swatch-custom${custom ? ' selected' : ''}" style="background:${custom ? current : '#fff'}" title="好きな色を選ぶ">
+         <span aria-hidden="true">${custom ? '' : '＋'}</span>
+         <input type="color" value="${current.toLowerCase()}" aria-label="好きな色を選ぶ"
+                oninput="previewColor(this)" onchange="pickColor(this.value)">
+       </label>`;
+}
+/** 色を選ぶ。draft.color(#rrggbb)が保存される色で、colorIdx はパレットの何番目か(パレット外は -1) */
+function pickColor(color) {
+  draft.color = color;
+  draft.colorIdx = PALETTE.indexOf(color.toUpperCase());
+  renderColors();
+}
+/** カラーパレットを操作している間は、選択ダイアログを壊さないよう、丸の色だけ変える */
+function previewColor(input) {
+  draft.color = input.value;
+  draft.colorIdx = PALETTE.indexOf(input.value.toUpperCase());
+  const label = input.parentNode;
+  label.style.background = input.value;
+  label.querySelector('span').textContent = '';
+  $('colorRow').querySelectorAll('.swatch').forEach(el => el.classList.toggle('selected', el === label));
 }
 /** 直前のコマの次の時限を追加(最後の時限なら月曜1限) */
 function addSlot() {
@@ -450,7 +478,7 @@ function openForm(c, day = DAYS[0], period = 1) {
   const qs = [current().name]; // 登録するQ(初期値は今開いているQ)
   draft = c
     ? { ...c, qs, originalName: c.name, slots: [{ day: c.day, period: c.period }] }
-    : { id: null, name: '', teacher: '', room: '', colorIdx: 0, qs, slots: [{ day, period }] };
+    : { id: null, name: '', teacher: '', room: '', colorIdx: 0, color: PALETTE[0], qs, slots: [{ day, period }] };
   $('fName').value = draft.name;
   $('fTeacher').value = draft.teacher || '';
   $('fRoom').value = draft.room || '';
@@ -473,7 +501,7 @@ async function saveForm() {
   $('fSaveError').hidden = true;
   const info = {
     name, teacher: $('fTeacher').value.trim(), room: $('fRoom').value.trim(),
-    colorIdx: draft.colorIdx, color: PALETTE[draft.colorIdx] ?? bgOf(draft), memo: draft.memo ?? '', // メモ欄は廃止(保存済みの値は変えずに引き継ぐ)
+    colorIdx: draft.colorIdx, color: bgOf(draft), memo: draft.memo ?? '', // メモ欄は廃止(保存済みの値は変えずに引き継ぐ)
   };
   const slots = [...new Map(draft.slots.map(s => [s.day + s.period, s])).values()];
   const sameYear = quartersOf(current().year);
@@ -558,6 +586,8 @@ async function openExchangeModal() {
   sendQs = [current().name];
   selectedTo = new Set();
   inboxView = null;
+  me.shareId = savedState.shareId ?? me.shareId; // 共有の読み込みを待たずに、自分のIDを出す
+  $('myIdText').textContent = me.shareId;
   $('toId').value = '';
   setSendMsg('');
   showExchangeTab('send');
@@ -588,7 +618,11 @@ async function refreshExchange() {
     renderInbox();
     renderSent();
   } catch (error) {
-    $('receiveContent').innerHTML = `<p class="share-empty error">${esc(error.message)}</p>`;
+    // どのタブを開いていても気づけるよう、3つのタブすべてに出す
+    const message = `<p class="share-empty error">共有の読み込みに失敗しました。${esc(error.message)}</p>`;
+    $('receiveContent').innerHTML = message;
+    $('sentContent').innerHTML = message;
+    setSendMsg(`共有の読み込みに失敗しました。${error.message}`);
   }
 }
 /** 自分のIDをコピーする。コピーできたときだけ「コピーしました」と出す */
@@ -835,7 +869,7 @@ function previewGridHtml(list) {
       const c = list.find(x => x.day === d + 1 && x.period === p.id);
       if (!c) return `<div class="p-cell ${zebra(r)}"></div>`;
       const room = c.room ? `<div class="c-room">${esc(c.room)}</div>` : '';
-      return `<div class="p-cell ${zebra(r)}" style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
+      return `<div class="p-cell ${zebra(r)}${isDark(bgOf(c)) ? ' on-dark' : ''}" style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
     }).join('');
     return `<div class="p-period-cell ${zebra(r)}"><div class="p-label">${p.label}</div></div>${cells}`;
   }).join('');
