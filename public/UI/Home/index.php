@@ -3,7 +3,25 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../../src/bootstrap.php';
 
-$user = require_login();
+$user = current_user();
+if ($user === null):
+    // リダイレクトの前にブラウザが共有リンクのフラグメントを受け取れるようにする。
+?>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ログイン | 学生サポートアプリ</title>
+  <script src="./Home.js?v=2" defer></script>
+</head>
+<body data-login-required>
+  <a href="/UI/Login/Login.php">ログインへ進む</a>
+</body>
+</html>
+<?php
+    exit;
+endif;
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -12,7 +30,7 @@ $user = require_login();
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>学生サポートアプリ</title>
 <link rel="stylesheet" href="./../../css/Home.css">
-<script src="./Home.js" defer></script>
+<script src="./Home.js?v=2" defer></script>
 </head>
 <body>
 
@@ -31,7 +49,8 @@ $user = require_login();
     <!-- 時間割の HTML・JS を変えたら ?v= を上げる（古いキャッシュを使わせない） -->
     <button data-screen="timetable" data-src="./../TimeTable/timetable.html?v=3">時間割</button>
     <button data-screen="relax" data-src="./../Relux/relax.html">休憩</button>
-    <button data-src="./../Data_Transfer/transfer.html">転送</button>
+    <button data-screen="transfer" data-src="../Data_Transfer/transfer.php">転送</button>
+    <button hidden data-screen="receive" data-src="../Data_Transfer/transfer.php?view=receive">共有受取</button>
     <button data-src="./../Setting/settings.html">設定</button>
   </nav>
 

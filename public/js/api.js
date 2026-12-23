@@ -23,8 +23,12 @@ function currentScreen() {
 async function apiFetch(url, { method = 'GET', body, csrfToken } = {}) {
   const options = { method, headers: { Accept: 'application/json' } };
   if (body !== undefined) {
-    options.headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(body);
+    if (body instanceof FormData) {
+      options.body = body;
+    } else {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
   }
   if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken;
 

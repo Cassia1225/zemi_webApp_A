@@ -34,7 +34,7 @@ function password_problem(string $password, string $confirm): ?string
 
 // Home の中で開ける画面の ID。ログイン後の戻り先はこの一覧からだけ組み立てる（M4）。
 // URL をそのまま信じると、よそのサイトへ飛ばす踏み台にされるため。Home の data-screen と合わせる。
-const APP_SCREENS = ['timetable', 'relax'];
+const APP_SCREENS = ['timetable', 'relax', 'transfer', 'receive'];
 
 /** 戻り先の画面 ID を確かめる。一覧にないものは null */
 function screen_id(mixed $value): ?string
