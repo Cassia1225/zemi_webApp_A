@@ -35,8 +35,8 @@ async function run(control, action) {
 }
 
 async function copy(text) {
-  if (!navigator.clipboard) throw new Error('コピーできませんでした。表示された文字を選択してコピーしてください。');
   try {
+    // navigator.clipboard がない環境でも、ここで例外になる。
     await navigator.clipboard.writeText(text);
   } catch {
     throw new Error('コピーできませんでした。表示された文字を選択してコピーしてください。');
@@ -47,6 +47,13 @@ document.querySelector('[data-open-screen]').addEventListener('click', (event) =
   const screen = event.currentTarget.dataset.openScreen;
   window.parent.dispatchEvent(new CustomEvent('transfer:open', { detail: screen }));
 });
+
+function copyTextButton(text) {
+  return button('文章をコピー', async () => {
+    await copy(text);
+    notify('コピーしました。');
+  });
+}
 
 function itemContent(item) {
   const content = document.createElement('div');
@@ -74,16 +81,14 @@ async function download(url, name, ticket) {
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
     body: JSON.stringify({ ticket }),
   } : {};
-  const response = await fetch(url, options);
-  if (response.status === 401) {
-    window.top.location.href = LOGIN_PAGE + '?next=' + document.body.dataset.screen;
-    return;
-  }
+  const response = await apiRequest(url, options);
   if (!response.ok) {
     const error = await response.json().catch(() => null);
     throw new Error(error?.error?.message ?? 'ファイルを受け取れませんでした。');
   }
-  const objectUrl = URL.createObjectURL(await response.blob());
+  // 受け取りの途中で切れたときも、同じ案内にする。
+  const blob = await response.blob().catch(() => { throw networkError(); });
+  const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
   link.download = name;
@@ -168,10 +173,7 @@ if (saveForm) {
     row.append(itemContent(item), actions);
 
     if (item.kind === 'text') {
-      actions.append(button('文章をコピー', async () => {
-        await copy(item.text);
-        notify('コピーしました。');
-      }));
+      actions.append(copyTextButton(item.text));
     } else {
       actions.append(button('ダウンロード', () => download('items.php?action=download&id=' + item.id, item.name)));
     }
@@ -241,10 +243,7 @@ if (receiveForm) {
     const item = await apiFetch('receive.php', { method: 'POST', body: { code: code.value }, csrfToken: csrf });
     code.value = '';
     if (item.kind === 'text') {
-      result.append(itemContent(item), button('文章をコピー', async () => {
-        await copy(item.text);
-        notify('コピーしました。');
-      }));
+      result.append(itemContent(item), copyTextButton(item.text));
     } else {
       result.append(itemContent(item), button('ダウンロード', () => download('receive.php', item.name, item.ticket)));
     }
