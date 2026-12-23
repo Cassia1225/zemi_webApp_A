@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>時間割</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;700&display=swap" />
   <link rel="stylesheet" href="../../css/timetable.css" />
 </head>
 
@@ -129,25 +128,21 @@
 
       <!-- 送信タブ -->
       <div id="sendPane">
-        <div class="field">あなたのユーザID(相手に伝えるID)
+        <div class="field">あなたのシェアID(相手に伝えるID)
           <div class="share-id-row">
             <span class="share-my-id" id="myIdText"></span>
             <button class="btn btn-ghost" onclick="copyMyId(this)">コピー</button>
           </div>
         </div>
 
-        <div class="field">送りたい相手のユーザID
+        <div class="field">送りたい相手のシェアID
           <input id="toId" placeholder="例 k3m9x2q7v4ab" maxlength="12" autocomplete="off" />
           <button type="button" class="btn btn-ghost contact-btn" id="contactBtn" style="display:none;" onclick="openContactModal()"></button>
           <div id="selectedList"></div>
         </div>
 
-        <div class="field">送る年度
-          <div class="chips" id="sendYearRow"></div>
-        </div>
-
-        <div class="field">送るクォーター
-          <div class="chips" id="sendQRow"></div>
+        <div class="field">送る時間割(年度ごとに、送るクォーターを選ぶ)
+          <div id="sendPickRow"></div>
         </div>
 
         <div class="send-msg" id="sendMsg"></div>
@@ -190,6 +185,25 @@
     </div>
   </div>
 
+  <!-- 受信した時間割の講義の詳細(表示のみ) -->
+  <div class="modal-overlay" id="shareCourseOverlay">
+    <div class="modal lg">
+      <div class="view-course-name" id="shareCourseName"></div>
+
+      <div class="view-course-meta">
+        <div class="view-meta-row"><span class="view-meta-label">講師</span><span id="shareCourseTeacher"></span></div>
+        <div class="view-meta-row"><span class="view-meta-label">場所</span><span id="shareCourseRoom"></span></div>
+        <div class="view-meta-row"><span class="view-meta-label">時間</span><span id="shareCourseTime"></span></div>
+        <div class="view-meta-row"><span class="view-meta-label">送り主</span><span id="shareCourseFrom"></span></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:18px">
+        <span></span>
+        <button class="btn btn-ghost" onclick="closeModal('shareCourseOverlay')">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 年度の追加(西暦を入力) -->
   <div class="modal-overlay" id="addYearOverlay">
     <div class="modal">
@@ -223,6 +237,6 @@
 
   <!-- API の返し方を変えたときは ?v= を上げて、古い JS がキャッシュから使われないようにする -->
   <script src="/js/api.js?v=3" data-screen="timetable"></script>
-  <script src="timetable.js?v=5"></script>
+  <script src="timetable.js?v=7"></script>
 </body>
 </html>
