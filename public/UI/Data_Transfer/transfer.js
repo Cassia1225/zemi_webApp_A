@@ -10,13 +10,15 @@ function notify(text) {
 }
 
 function expiration(value) {
-  return '期限 ' + expiryFormat.format(new Date(value));
+  const hours = (new Date(value) - Date.now()) / 3600000;
+  const left = hours >= 24 ? `あと${Math.floor(hours / 24)}日` : `あと${Math.max(1, Math.ceil(hours))}時間`;
+  return `${left}（${expiryFormat.format(new Date(value))}まで）`;
 }
 
-function button(label, action) {
+function button(label, action, style = 'secondary') {
   const element = document.createElement('button');
   element.type = 'button';
-  element.className = 'secondary';
+  element.className = style;
   element.textContent = label;
   element.addEventListener('click', () => run(element, action));
   return element;
@@ -59,6 +61,12 @@ function itemContent(item) {
   const content = document.createElement('div');
   const label = document.createElement('strong');
   label.textContent = item.kind === 'file' ? item.name : '文章';
+  if (item.sharing) {
+    const state = document.createElement('span');
+    state.className = 'sharing';
+    state.textContent = '共有中';
+    label.append(state);
+  }
   const expiry = document.createElement('p');
   expiry.className = 'hint';
   expiry.textContent = expiration(item.expiresAt);
@@ -196,7 +204,7 @@ if (saveForm) {
       await change('delete', item.id);
       await loadBox();
       notify('削除しました。');
-    }));
+    }, 'danger'));
     return row;
   }
 
