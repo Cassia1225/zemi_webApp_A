@@ -119,7 +119,13 @@ section > div:first-child {
 
 #timer-box div {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
+}
+
+#alarm-controls {
+    margin-top: 10px;
 }
 
 /* 3. イライラを書き出すMEMO */

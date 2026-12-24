@@ -5,9 +5,25 @@ require __DIR__ . '/../../../src/bootstrap.php';
 
 $receiving = ($_GET['view'] ?? '') === 'receive';
 $screen = $receiving ? 'receive' : 'transfer';
-if (current_user() === null) {
-    redirect('/UI/Login/Login.php?next=' . $screen);
-}
+if (current_user() === null):
+    // この画面は Home の iframe で開く。ここでリダイレクトすると iframe の中にログイン画面が出て、
+    // ログイン後に Home が二重になるため、画面全体を移す。
+    $login = '/UI/Login/Login.php?next=' . $screen;
+?>
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ログイン</title>
+    <script>window.top.location.replace(<?= json_encode($login, JSON_UNESCAPED_SLASHES) ?>);</script>
+</head>
+<body>
+    <a href="<?= h($login) ?>" target="_top">ログインへ進む</a>
+</body>
+</html>
+<?php
+    exit;
+endif;
 $csrf = csrf_token();
 api_release_session();
 ?>
@@ -22,7 +38,7 @@ api_release_session();
     <script src="/js/api.js?v=5" data-screen="<?= $screen ?>" defer></script>
     <script src="./transfer.js?v=3" defer></script>
 </head>
-<body data-screen="<?= $screen ?>">
+<body>
 <main>
     <header class="page-heading">
         <h1><?= $receiving ? '共有を受け取る' : 'データ転送' ?></h1>

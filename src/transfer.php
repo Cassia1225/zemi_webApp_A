@@ -183,7 +183,7 @@ function transfer_delete(PDO $pdo, int $ownerId, int $id): void
     if ($item['r2_key'] !== null) {
         try {
             transfer_r2('deleteObject', $item['r2_key']);
-        } catch (TransferProblem $error) {
+        } catch (TransferProblem) {
             // DB はすでに削除済み。再公開せず、実物はライフサイクルで削除する。
             error_log('Transfer: R2 cleanup deferred after deleting item ' . $id);
         }
@@ -210,46 +210,47 @@ function transfer_revoke(PDO $pdo, int $id): void
     $stmt->execute([$id]);
 }
 
-function transfer_change_share(PDO $pdo, int $ownerId, int $id, bool $issue): ?array
+function transfer_issue_share(PDO $pdo, int $ownerId, int $id): array
 {
-    if ($issue) {
-        $code = '';
-        for ($i = 0; $i < 10; $i++) {
-            $code .= TRANSFER_CODE_ALPHABET[random_int(0, strlen(TRANSFER_CODE_ALPHABET) - 1)];
-        }
-        $hash = hash_hmac('sha256', $code, transfer_key());
-        $display = substr($code, 0, 5) . '-' . substr($code, 5);
-        $baseUrl = rtrim(env('APP_URL'), '/');
-        $parsed = parse_url($baseUrl);
-        if (!$parsed || !in_array($parsed['scheme'] ?? '', ['http', 'https'], true) || empty($parsed['host'])) {
-            throw new TransferProblem(503, 'TRANSFER_NOT_CONFIGURED', '共有リンクの設定が完了していません。');
-        }
-        $url = $baseUrl . '/UI/Home/index.php#receive/' . $display;
-        $qr = transfer_qr($url);
+    $code = '';
+    for ($i = 0; $i < 10; $i++) {
+        $code .= TRANSFER_CODE_ALPHABET[random_int(0, strlen(TRANSFER_CODE_ALPHABET) - 1)];
     }
+    $hash = hash_hmac('sha256', $code, transfer_key());
+    $display = substr($code, 0, 5) . '-' . substr($code, 5);
+    $baseUrl = rtrim(env('APP_URL'), '/');
+    $parsed = parse_url($baseUrl);
+    if (!$parsed || !in_array($parsed['scheme'] ?? '', ['http', 'https'], true) || empty($parsed['host'])) {
+        throw new TransferProblem(503, 'TRANSFER_NOT_CONFIGURED', '共有リンクの設定が完了していません。');
+    }
+    $url = $baseUrl . '/UI/Home/index.php#receive/' . $display;
+    $qr = transfer_qr($url);
 
     $pdo->beginTransaction();
     try {
         $item = transfer_owner_item($pdo, $ownerId, $id, true);
         transfer_revoke($pdo, $id);
-        $result = null;
-        if ($issue) {
-            $stmt = $pdo->prepare(
-                "INSERT INTO transfer_shares (item_id, code_hmac, expires_at)
-                 VALUES (?, ?, LEAST(statement_timestamp() + interval '24 hours', CAST(? AS timestamptz)))
-                 RETURNING expires_at"
-            );
-            $stmt->execute([$id, $hash, $item['expires_at']]);
-            $result = ['code' => $display, 'url' => $url, 'qr' => $qr, 'expiresAt' => $stmt->fetchColumn()];
-        }
+        $stmt = $pdo->prepare(
+            "INSERT INTO transfer_shares (item_id, code_hmac, expires_at)
+             VALUES (?, ?, LEAST(statement_timestamp() + interval '24 hours', CAST(? AS timestamptz)))
+             RETURNING expires_at"
+        );
+        $stmt->execute([$id, $hash, $item['expires_at']]);
+        $expiresAt = $stmt->fetchColumn();
         $pdo->commit();
-        return $result;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
         throw $error;
     }
+    return ['code' => $display, 'url' => $url, 'qr' => $qr, 'expiresAt' => $expiresAt];
+}
+
+function transfer_stop_share(PDO $pdo, int $ownerId, int $id): void
+{
+    transfer_owner_item($pdo, $ownerId, $id); // 本人の物でなければ 404
+    transfer_revoke($pdo, $id);
 }
 
 function transfer_shared_item(PDO $pdo, string $field, int|string $value): array

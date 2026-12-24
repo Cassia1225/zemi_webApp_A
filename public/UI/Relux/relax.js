@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   1. MP3音源の再生・停止・音量変更
+1. MP3音源の再生・停止・音量変更
 ------------------------------------------------------------- */
 const musicSelect = document.getElementById('music-select');
 const playBtn = document.getElementById('play-btn');
@@ -54,7 +54,7 @@ function stopSound() {
 }
 
 /* -------------------------------------------------------------
-   2. 休憩時間タイマー
+2. 休憩時間タイマー
    残り時間は「終了予定時刻 − 今」で計算する。1秒ずつ減らす方式だと、
    画面を切り替えて裏に回ったときにタイマーが遅れるため。
    状態は localStorage に保存し、再読み込みしても続きから表示する。
@@ -65,11 +65,14 @@ let totalSeconds = 0;       // 設定した時間
 let pausedMs = 0;           // 止めているときの残り時間（ミリ秒。表示のときだけ秒に丸める）
 let endAt = null;           // 動いているときの終了予定時刻（ミリ秒）。止めているときは null
 let tickTimer = null;
-let audioCtx = null;        // 終了音用。利用者の操作の中で作らないと鳴らないブラウザがある
+let audioCtx = null;        // 終了音用（フォールバック）。利用者の操作の中で作らないと鳴らないブラウザがある
 
 const timerDisplay = document.getElementById('timer-display');
 const timerStartBtn = document.getElementById('timer-start-btn');
 const soundBtn = document.getElementById('timer-sound-btn');
+const alarmSelect = document.getElementById('alarm-select');
+const alarmPlayer = document.getElementById('alarm-player');
+const alarmTestBtn = document.getElementById('alarm-test-btn');
 
 function remainingMs() {
     if (endAt === null) return pausedMs;
@@ -134,6 +137,7 @@ function stopTicking() {
 
 function setTimer(minutes) {
     stopTicking();
+    stopAlarm();
     totalSeconds = minutes * 60;
     pausedMs = totalSeconds * 1000;
     endAt = null;
@@ -155,6 +159,7 @@ function toggleTimer() {
 
 function startTimer() {
     if (endAt !== null || pausedMs <= 0) return;
+    stopAlarm();
     endAt = Date.now() + pausedMs;
     saveTimer();
     startTicking();
@@ -172,10 +177,18 @@ function pauseTimer() {
 
 function resetTimer() {
     stopTicking();
+    stopAlarm();
     endAt = null;
     pausedMs = totalSeconds * 1000;
     saveTimer();
     updateDisplay();
+}
+
+function stopAlarm() {
+    if (alarmPlayer) {
+        alarmPlayer.pause();
+        alarmPlayer.currentTime = 0;
+    }
 }
 
 function audioReady() {
@@ -191,8 +204,24 @@ function unlockAudio() {
     updateDisplay();
 }
 
-/** 終了の合図。音声ファイルを使わず、ブラウザで短い音を3回鳴らす */
+/** 終了の合図。選択されたMP3を再生し、再生できない場合はブラウザの電子音にフォールバック */
 function playAlarm() {
+    if (alarmPlayer && alarmSelect) {
+        alarmPlayer.src = alarmSelect.value;
+        alarmPlayer.currentTime = 0;
+        const playPromise = alarmPlayer.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => {
+                playBeepFallback();
+            });
+            return;
+        }
+    }
+    playBeepFallback();
+}
+
+/** フォールバック用：ブラウザで短い音を3回鳴らす */
+function playBeepFallback() {
     try {
         if (audioCtx === null) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const ctx = audioCtx;
@@ -231,6 +260,18 @@ function restoreTimer() {
     else setTimer(3);
 }
 
+// 試聴ボタンの処理
+if (alarmTestBtn && alarmPlayer && alarmSelect) {
+    alarmTestBtn.addEventListener('click', () => {
+        unlockAudio();
+        alarmPlayer.src = alarmSelect.value;
+        alarmPlayer.currentTime = 0;
+        alarmPlayer.play().catch(() => {
+            playBeepFallback();
+        });
+    });
+}
+
 // 別のタブで開始・停止・リセットしたら、このタブも同じ状態にする
 window.addEventListener('storage', (e) => {
     if (e.key !== TIMER_KEY) return;
@@ -244,7 +285,7 @@ document.addEventListener('keydown', unlockAudio, { once: true });
 if (soundBtn) soundBtn.addEventListener('click', unlockAudio);
 
 /* -------------------------------------------------------------
-   3. メモ消去処理
+3. メモ消去処理
 ------------------------------------------------------------- */
 function purgeMemo() {
     document.getElementById('memo-input').value = '';

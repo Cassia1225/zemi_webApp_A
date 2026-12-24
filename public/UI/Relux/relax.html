@@ -26,7 +26,6 @@
                 <option value="/assets/music/zattou.mp3">🏙️ 5. 街の雑踏</option>
                 <option value="/assets/music/music_1.mp3">🎹 6. ピアノリラックス1</option>
                 <option value="/assets/music/music_2.mp3">🎹 7. ピアノリラックス2</option>
-                
             </select>
             <button id="play-btn" type="button">再生</button>
 
@@ -38,8 +37,6 @@
 
             <!-- BGM再生用オーディオ要素 -->
             <audio id="bgm-player" loop></audio>
-            <!-- タイマー終了音用オーディオ要素 -->
-            <!-- 終了の合図は relax.js で音を作って鳴らす（音声ファイルは使わない） -->
         </section>
 
         <hr>
@@ -68,6 +65,18 @@
                     <button id="timer-start-btn" type="button" onclick="toggleTimer()">スタート</button>
                     <button type="button" onclick="resetTimer()">リセット</button>
                 </div>
+
+                <!-- 終了アラーム音選択 -->
+                <div id="alarm-controls">
+                    <label for="alarm-select">アラーム音：</label>
+                    <select id="alarm-select">
+                        <option value="/assets/music/alarm_short.mp3">短い</option>
+                        <option value="/assets/music/alarm_long.mp3">長い</option>
+                    </select>
+                    <button id="alarm-test-btn" type="button">試聴</button>
+                </div>
+                <audio id="alarm-player" preload="auto"></audio>
+
                 <!-- 再読み込み後は、画面を一度操作しないと終了音が鳴らないブラウザがあるため -->
                 <button id="timer-sound-btn" type="button" hidden>終了音を有効にする</button>
             </div>
@@ -97,7 +106,6 @@
         <section>
             <span>二進も三進も行かないとき：</span>
             <a href="meditation.html">瞑想ページへ移動する</a>
-
         </section>
 
     </main>

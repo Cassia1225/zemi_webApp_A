@@ -35,11 +35,15 @@ try {
     } elseif (in_array($action, ['share', 'stop', 'delete'], true)) {
         $input = api_json_body();
         $id = transfer_id($input['id'] ?? null);
-        if ($action === 'delete') {
-            transfer_delete($pdo, $userId, $id);
-            api_ok();
+        if ($action === 'share') {
+            api_ok(transfer_issue_share($pdo, $userId, $id));
         }
-        api_ok(transfer_change_share($pdo, $userId, $id, $action === 'share'));
+        if ($action === 'stop') {
+            transfer_stop_share($pdo, $userId, $id);
+        } else {
+            transfer_delete($pdo, $userId, $id);
+        }
+        api_ok();
     }
 
     api_error(404, 'UNKNOWN_ACTION', '操作を確認してください。');
