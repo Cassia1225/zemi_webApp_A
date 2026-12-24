@@ -1,5 +1,6 @@
-# 大学の PC 用（Render では使わない）。手順は README の「大学の PC で動かす」
-# 起動：docker compose up -d --build → http://localhost:8000
+# 各自の PC と、発表で使う大学の PC の両方で使う。手順は README の「アプリを動かす」
+# 開発：docker compose up --watch --build（編集がすぐ反映される）
+# 発表：docker compose up -d --build → http://localhost:8000
 services:
   db:
     image: postgres:18
@@ -38,6 +39,15 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
     volumes:
       - storage:/var/www/html/storage     # メールログを残す
+    develop:                              # --watch を付けて起動したときだけ働く
+      watch:                              # sync は変えたファイルをコンテナへ写す。rebuild は作り直す
+        - { action: sync, path: ./public, target: /var/www/html/public }
+        - { action: sync, path: ./src, target: /var/www/html/src }
+        - { action: sync, path: ./sql, target: /var/www/html/sql }
+        - { action: sync, path: ./bin, target: /var/www/html/bin }
+        - { action: rebuild, path: ./composer.lock }
+        - { action: rebuild, path: ./Dockerfile }
+        - { action: rebuild, path: ./docker }
 
 volumes:
   pgdata:

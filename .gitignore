@@ -2,5 +2,7 @@
 .env.*
 !.env.example
 storage/
+# DB の書き出し（メールアドレスとパスワードのハッシュが入る）
+*.dump
 
 /vendor/
