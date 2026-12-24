@@ -40,6 +40,9 @@ label { margin: 0; font-size: 14px; }
 h2 label { font-size: inherit; }
 .field { display: grid; gap: 4px; }
 form > button { align-self: flex-start; }
+/* 保存が3つ並ぶので、赤にせず白のボタンにする */
+.groups form > button { background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); }
+.groups form > button:hover { background: var(--link-soft); }
 
 /* クォーター：4つから1つ選ぶ。中身はふつうのラジオボタンなので、矢印キーでも選べる */
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }

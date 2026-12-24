@@ -174,15 +174,23 @@ function initializeToday({ open, load }) {
     }
     $("class-status").textContent = status;
 
-    $("classes").replaceChildren(...today.map(course => {
+    const rows = today.map(course => {
       const [start, end] = PERIODS[course.period - 1];
       const item = document.createElement("li");
       item.className = course === next ? "now" : minutesOf(end) <= now ? "past" : "";
+      item.style.setProperty("--course", course.color);
       const time = element("span", "time", "");
       time.append(element("b", "", `${course.period}限`), element("span", "", `${start}–${end}`));
-      item.append(time, element("strong", "", course.name), element("span", "room", course.room));
+      const text = element("div", "", "");
+      text.append(element("strong", "", course.name), element("span", "room", course.room));
+      item.append(time, text);
       return item;
-    }));
+    });
+    // 授業と授業の間なら、今の時刻をその位置に入れる
+    if (next && now < minutesOf(PERIODS[next.period - 1][0])) {
+      rows.splice(today.indexOf(next), 0, element("li", "clock", `いま ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`));
+    }
+    $("classes").replaceChildren(...rows);
   }
 
   async function loadClasses() {

@@ -50,119 +50,120 @@ header {
 .account button:hover { background: #FFF; }
 
 /* 左のメニューと、右の画面 */
-main { flex: 1; display: flex; gap: 18px; min-height: 0; padding: 0 18px 18px; }
-nav { flex: none; width: 172px; padding: 4px 0; }
-nav button { display: block; width: 100%; min-height: 50px; margin-bottom: 6px; padding: 0 22px; border-radius: 25px; font-size: 17px; text-align: left; }
-nav button:hover { background: rgb(255 255 255 / .4); }
-nav button.active { background: rgb(255 255 255 / .88); box-shadow: inset 0 1px 0 #FFF, 0 6px 18px rgb(60 80 90 / .18); font-weight: 700; }
+main { flex: 1; display: flex; gap: 20px; min-height: 0; padding: 0 20px 20px; }
+nav {
+  flex: none;
+  align-self: flex-start;
+  width: 176px;
+  padding: 8px;
+  border-radius: 30px;
+  background: rgb(255 255 255 / .5);
+  box-shadow: inset 0 1px 0 #FFF, inset 0 0 0 1px rgb(255 255 255 / .6), 0 10px 28px rgb(40 80 95 / .12);
+}
+nav button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 16px; border-radius: 22px; font-size: 16px; text-align: left; }
+nav button + button { margin-top: 4px; }
+nav svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav button:hover { background: rgb(255 255 255 / .7); }
+nav button.active { background: var(--link-bg); color: #FFF; box-shadow: var(--link-shadow); font-weight: 700; }
 
 #content { flex: 1; display: flex; min-width: 0; min-height: 0; }
-iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF; box-shadow: 0 16px 44px rgb(70 70 80 / .2); }
+iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF; box-shadow: 0 14px 36px rgb(40 80 95 / .16); }
 
-/* Home：左に今日の授業、右にタイマーと預けもの */
+/* Home：左に今日の授業を時刻の順に、右にタイマーと預けもの */
 #home {
   flex: 1;
-  align-self: flex-start;
   display: grid;
-  grid-template: "date timer" auto "classes timer" auto "classes items" auto "go items" 1fr / minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 18px;
+  grid-template: "date timer" auto "classes timer" auto "classes items" 1fr / minmax(0, 1.6fr) minmax(280px, 1fr);
+  align-content: start;
+  gap: 18px 20px;
   min-width: 0;
-  max-height: 100%;
-  padding: 32px;
+  margin: 0 -20px -20px; /* 影が切れないよう、すき間の分だけ広げる */
+  padding: 0 20px 28px;
   overflow: auto;
-  border-radius: 28px;
-  background: rgb(255 255 255 / .55);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 16px 44px rgb(70 70 80 / .18);
 }
-#home h1 { font-size: 44px; line-height: 1.2; }
+#home h1 { font-size: 48px; line-height: 1.15; }
 #home h2 { font-size: 17px; }
-.date { grid-area: date; }
+.date { grid-area: date; padding: 6px 8px 0; }
+#class-status { font-size: 18px; }
 .classes { grid-area: classes; }
 .timer { grid-area: timer; }
-.items { grid-area: items; }
-.go { grid-area: go; align-self: end; display: flex; flex-wrap: wrap; gap: 12px; }
+.items { grid-area: items; align-self: start; }
+.timer, .items, #classes:not(:empty), .guide { border-radius: 28px; background: rgb(255 255 255 / .86); box-shadow: inset 0 1px 0 #FFF, 0 10px 28px rgb(40 80 95 / .1); }
 
-.go button, .timer button, .guide button, .retry {
-  min-height: 50px;
-  padding: 0 24px;
-  border-radius: 25px;
+/* ボタン。赤は画面に1つだけ */
+#home .buttons button, .guide button, .retry, #home .main {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 24px;
   background: var(--soft-bg);
   color: var(--link);
   box-shadow: var(--soft-shadow);
   font-weight: 700;
 }
-:is(.go, .timer, .guide) button:hover, .retry:hover { background: var(--link-soft); }
-#home button.main { background: var(--go-bg); color: #FFF; box-shadow: var(--go-shadow); }
-#home button.main:hover { background: var(--go-dark); }
+#home .buttons button:hover, .guide button:hover, .retry:hover { background: var(--link-soft); }
+#home .main { background: var(--go-bg); color: #FFF; box-shadow: var(--go-shadow); }
+#home .main:hover { background: var(--go-dark); }
 
-/* 今日の授業。次の授業（授業中ならその授業）を、上に大きく出す */
-#classes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-#classes li, .guide {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 124px;
-  padding: 16px 20px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / .75);
-  box-shadow: 0 4px 14px rgb(70 80 90 / .1);
-}
-#classes .time { font-size: 15px; font-variant-numeric: tabular-nums; }
-#classes .time b { margin-right: 8px; font-size: 18px; }
-#classes .time span { display: inline-block; }
-#classes strong { font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
-#classes .room { font-size: 15px; overflow-wrap: anywhere; }
+/* 今日の授業。色の点は、時間割で付けた色 */
+#classes { padding: 10px; }
+#classes li { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: 20px; min-height: 92px; padding: 12px 22px; }
+#classes .time { position: relative; padding-left: 26px; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+#classes .time b { display: block; font-size: 18px; }
+#classes .time::before { content: ""; position: absolute; left: 0; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--course); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .35); }
+#classes strong { display: block; font-size: 21px; line-height: 1.4; overflow-wrap: anywhere; }
+#classes .room { font-size: 16px; overflow-wrap: anywhere; }
 #classes li.past { color: var(--sub); }
+#classes li.past strong { font-weight: 400; }
 #classes li.now {
-  order: -1;
-  grid-column: 1 / -1;
-  min-height: 206px;
-  padding: 24px 28px;
+  min-height: 200px;
+  border-radius: 22px;
   background: linear-gradient(115deg, #174E61, #1E6F80 60%, #2C7C80);
   color: #FFF;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 16px 34px rgb(25 85 100 / .35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 14px 28px rgb(25 85 100 / .3);
 }
-#classes li.now strong { font-size: 32px; line-height: 1.3; }
-#classes li.now .room { font-size: 18px; }
-.guide { align-items: flex-start; gap: 14px; }
+#classes li.now strong { font-size: 34px; line-height: 1.3; }
+#classes li.now .room { font-size: 19px; }
+#classes li.now .time::before { box-shadow: 0 0 0 3px #FFF; }
+#classes li.clock { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 22px; color: var(--link); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#classes li.clock::after { content: ""; flex: 1; height: 2px; background: currentColor; }
+.guide { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px; }
 
-/* 休憩のタイマー。円の色が付いた所が残り時間 */
-.timer, .items { padding: 20px 24px; border-radius: 20px; background: rgb(255 255 255 / .75); box-shadow: 0 4px 14px rgb(70 80 90 / .1); }
-.timer { text-align: center; }
+/* 休憩タイマー。円の色が付いた所が残り時間 */
+.timer, .items { padding: 22px 24px; }
+#timer-on { display: flex; flex-direction: column; align-items: center; }
 .ring {
   --left: 0;
   display: grid;
   place-items: center;
-  width: min(190px, 100%);
+  width: 172px;
   aspect-ratio: 1;
-  margin: 14px auto 18px;
+  margin: 10px 0 18px;
   border-radius: 50%;
   background:
-    radial-gradient(closest-side, #FFF 86%, transparent 87%),
-    conic-gradient(#C23A20, #F0935F calc(var(--left) * 1turn), #E3E8E8 0);
+    radial-gradient(closest-side, #FFF 87%, transparent 88%),
+    conic-gradient(#1E5F74, #2F8791 calc(var(--left) * 1turn), #DCE5E7 0);
 }
-#timer-left { font-size: 46px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-#timer-off { margin: 10px 0 16px; }
-.timer .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.timer .buttons button { padding: 0 18px; }
+#timer-left { font-size: 42px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#timer-off { margin: 4px 0 14px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* もうすぐ消える預けもの */
-#items { margin-top: 6px; }
-#items button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; text-align: left; font-size: 15px; }
+#items { margin: 6px 0 14px; }
+#items li + li { border-top: 1px solid var(--line); }
+#items button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; text-align: left; font-size: 15px; }
 #items button:hover .name { text-decoration: underline; text-underline-offset: 4px; }
-#items .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#items .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #items .left { flex: none; }
 #items .soon { color: #A92F17; font-weight: 700; }
-#items-note { margin-top: 6px; font-size: 15px; }
+#items-note:not(:empty) { margin: 6px 0 14px; }
+.items .main { width: 100%; }
 .retry { margin-top: 8px; }
 
-/* タブレット：メニューを細くし、授業を横いっぱいに出す */
+/* タブレット：メニューを絵と文字の縦並びで細くし、タイマーと預けものを下に並べる */
 @media (max-width: 960px) {
-  nav { width: 132px; }
-  #home {
-    grid-template: "date date" auto "classes classes" auto "timer items" auto "go go" auto / minmax(0, 1fr) minmax(0, 1fr);
-    padding: 24px;
-  }
+  nav { width: 88px; }
+  nav button { flex-direction: column; justify-content: center; gap: 3px; min-height: 64px; padding: 0; font-size: 13px; }
+  #home { grid-template: "date date" auto "classes classes" auto "timer items" auto / minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* スマホ：メニューを下に置き、1列に並べる */
@@ -170,19 +171,30 @@ iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF
   header { min-height: 56px; padding: 0 12px 0 18px; font-size: 17px; }
   .account span { display: none; }
   main { flex-direction: column; gap: 8px; padding: 0 10px 8px; }
-  nav { order: 1; display: flex; width: auto; padding: 0; }
-  nav button { flex: 1; margin: 0; padding: 0 2px; font-size: 14px; text-align: center; }
-  iframe, #home { border-radius: 22px; }
-  #home { display: flex; flex-direction: column; align-self: stretch; gap: 14px; padding: 18px 16px; }
-  #home > * { flex: none; }
-  #home h1 { font-size: 30px; }
-  .go { order: 1; align-self: stretch; }
-  .items { order: 2; }
-  .go button { flex: 1; padding: 0 8px; }
-  #classes { gap: 10px; }
-  #classes li { min-height: 104px; padding: 12px 14px; }
+  nav { order: 1; align-self: stretch; display: flex; width: auto; padding: 5px; border-radius: 28px; }
+  nav button { flex: 1; min-height: 54px; gap: 1px; font-size: 12px; }
+  nav button + button { margin: 0; }
+  iframe { border-radius: 22px; }
+  #home { display: flex; flex-direction: column; gap: 12px; margin: 0 -10px; padding: 0 10px 14px; }
+  #home > * { flex: none; align-self: stretch; }
+  #home h1 { font-size: 32px; }
+  .date { padding: 2px 8px 0; }
+  #class-status { font-size: 16px; }
+  .timer, .items, #classes:not(:empty), .guide { border-radius: 22px; }
+  #classes { padding: 6px; }
+  #classes li { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; min-height: 68px; padding: 8px 12px; }
+  #classes .time { padding-left: 20px; font-size: 13px; }
+  #classes .time b { font-size: 16px; }
+  #classes .time::before { top: 6px; width: 12px; height: 12px; }
   #classes strong { font-size: 17px; }
-  #classes li.now { min-height: 150px; padding: 18px 20px; }
-  #classes li.now strong { font-size: 24px; }
+  #classes .room { font-size: 14px; }
+  #classes li.now { min-height: 124px; border-radius: 18px; }
+  #classes li.now strong { font-size: 22px; }
   #classes li.now .room { font-size: 16px; }
+  #classes li.clock { min-height: 28px; padding: 0 12px; }
+  .timer, .items { padding: 16px 18px; }
+  /* 円を小さくして横に並べ、預けものまで少ない移動で届くようにする */
+  #timer-on { flex-direction: row; gap: 16px; margin-top: 8px; }
+  .ring { flex: none; width: 104px; margin: 0; }
+  #timer-left { font-size: 26px; }
 }

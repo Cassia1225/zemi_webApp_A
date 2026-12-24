@@ -46,14 +46,14 @@ endif;
 
 <main>
   <nav>
-    <button>Home</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5.5v-5.5h-5V20H4z"/></svg>Home</button>
     <!-- 時間割の HTML・JS を変えたら ?v= を上げる（古いキャッシュを使わせない） -->
-    <button data-screen="timetable" data-src="./../TimeTable/timetable.html?v=5">時間割</button>
-    <button data-screen="relax" data-src="./../Relux/relax.html?v=2">休憩</button>
-    <button data-screen="transfer" data-src="../Data_Transfer/transfer.php">転送</button>
+    <button data-screen="timetable" data-src="./../TimeTable/timetable.html?v=5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9.3 10v10M14.7 10v10M8 3v3M16 3v3"/></svg>時間割</button>
+    <button data-screen="relax" data-src="./../Relux/relax.html?v=2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.5h1.5a2.3 2.3 0 0 1 0 4.6H17M9 3v3M13 3v3"/></svg>休憩</button>
+    <button data-screen="transfer" data-src="../Data_Transfer/transfer.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 7.5h6M9 16.5h6"/></svg>転送</button>
     <button hidden data-screen="receive" data-src="../Data_Transfer/transfer.php?view=receive">共有受取</button>
     <!-- data-reload：開くたびに読み直す（時間割で足した年度を、設定の選択肢に出すため） -->
-    <button data-screen="settings" data-reload data-src="../Setting/settings.php">設定</button>
+    <button data-screen="settings" data-reload data-src="../Setting/settings.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M8.5 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5"/></svg>設定</button>
   </nav>
 
   <div id="content">
@@ -78,13 +78,16 @@ endif;
         <div id="timer-on" hidden>
           <div class="ring" id="timer-ring"><span id="timer-left" role="timer"></span></div>
           <div class="buttons">
-            <button type="button" id="timer-toggle" class="main"></button>
+            <button type="button" id="timer-toggle"></button>
             <button type="button" data-open="relax">休憩を開く</button>
           </div>
         </div>
         <div id="timer-idle">
           <p id="timer-off">動いていません</p>
-          <button type="button" data-open="relax">休憩を開く</button>
+          <div class="buttons">
+            <button type="button" id="go-rest">5分休む</button>
+            <button type="button" data-open="relax">休憩を開く</button>
+          </div>
         </div>
       </section>
 
@@ -92,12 +95,8 @@ endif;
         <h2>もうすぐ消える預けもの</h2>
         <ul id="items"></ul>
         <p id="items-note"></p>
-      </section>
-
-      <div class="go">
         <button type="button" id="go-text" class="main">文章を預ける</button>
-        <button type="button" id="go-rest">5分休む</button>
-      </div>
+      </section>
     </div>
   </div>
 </main>
