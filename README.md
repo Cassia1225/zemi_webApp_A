@@ -4,41 +4,83 @@
 
 - 画面：HTML・CSS・JavaScript。ログイン関係は PHP のページ。機能画面は HTML/JS で、DB が要る機能は `fetch` で PHP の API を呼ぶ（例：時間割の `personal.php`）。Home の中に各画面を iframe で表示する
 - サーバー：PHP（フレームワークなし）。`public/` だけ公開し、共通処理は `src/` に置く
-- DB：PostgreSQL（Neon）。テーブル定義は `sql/`
-- 公開：発表までは Render の予定
+- DB：PostgreSQL 18。各自の PC の中で動かす（Neon はやめる）。テーブル定義は `sql/`
+- 発表：大学の Windows PC で、同じ Docker の設定を使って動かす
 
-## 大学の PC で動かす（Docker Compose）
+## アプリを動かす（Docker Compose）
 
-アプリ（PHP）とデータベース（PostgreSQL 18）の 2 つのコンテナを動かす。大学の PC に PHP と PostgreSQL を入れる必要はない。必要なのは Docker Desktop だけ。
+必要なのは Docker Desktop だけ。PHP・PostgreSQL・ライブラリはコンテナ（アプリ用の小さな環境）の中に入る。各自の PC でも大学の PC でも同じ設定を使う。
 
-PowerShell で、このリポジトリのフォルダに移ってから実行する。
+### 最初の 1 回
 
-```powershell
-# 1. .env を作る（最初の 1 回だけ。パスワードは英数字）
-$pw = -join ((48..57) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
-"DB_PASSWORD=$pw" | Set-Content -Encoding ascii .env
+1. [Docker Desktop](https://docs.docker.com/desktop/) を入れて起動する。Windows は WSL 2 とメモリ 8GB 以上が必要。
+2. ターミナル（Windows は PowerShell）で、このリポジトリのフォルダに移る。
+3. `.env` に DB のパスワードを書き足す。`DB_PASSWORD=` にもう値が入っている人は飛ばす。
 
-# 2. 起動する
-docker compose up -d --build
+   Mac：
 
-# 3. 表を作る（最初と、sql/ にファイルが増えたとき）。接続先が db:5432 なのを見て y
-docker compose exec web php bin/migrate.php
+   ```bash
+   printf '\nDB_PASSWORD=%s\n' "$(openssl rand -hex 16)" >> .env
+   ```
+
+   Windows（PowerShell）：
+
+   ```powershell
+   Add-Content -Encoding ascii .env ("`nDB_PASSWORD=" + (-join ((48..57) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })))
+   ```
+
+4. 下の「開発するとき」のコマンドで起動する。
+5. 別のターミナルを開き、表を作る。接続先が `db:5432` なのを見て `y` を押す。
+
+   ```bash
+   docker compose exec web php bin/migrate.php
+   ```
+
+6. http://localhost:8000 を開き、「新規登録」からアカウントを作る。
+
+### 開発するとき
+
+```bash
+docker compose up --watch --build
 ```
 
-- http://localhost:8000 を開く。この PC からだけ開ける。
+- `public/`・`src/`・`sql/`・`bin/` の編集は、数秒でコンテナに反映される。ブラウザを再読み込みして確かめる。
+- 止めるときは `Ctrl + C`。DB の中身は残る。
+- `--build` は毎回付ける。付けないと、止めている間の編集や `git pull` の内容が反映されない。
+- `sql/` にファイルが増えたら、上の 5 をもう一度実行する。
 - 確認メールは送られない。`docker compose exec web cat storage/mail.log` のリンクを開く。
+- エラーの原因は、起動したターミナルに出る。
+- DB の中を見るときは `docker compose exec db psql -U zemi -d zemi`。
+- エディタに赤い波線が出るときは、起動中に `docker compose cp web:/var/www/html/vendor .` でライブラリを手元に写す。
+
+### 発表で使うとき（大学の PC）
+
+```bash
+docker compose up -d --build
+```
+
 - 止めるときは `docker compose stop`、次に使うときは `docker compose start`。
-- コードを更新したら `git pull` の後に 2 と 3 をもう一度実行する。
-- `docker compose down -v` はデータベースの中身も消すので、ふだんは使わない。
-- `.env` のパスワードは、最初に起動した後で変えるとつながらなくなる。
-- データ転送を使うときは、`.env` に `TRANSFER_CODE_KEY`（`docker compose exec web php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"` で作る）を足し、2 をもう一度実行する。ファイルを預けるには `R2_` で始まる4項目も必要（下の「データ転送を使う」）。
+- コードを更新したら、`git pull` の後にもう一度実行し、表を作る手順（上の 5）も実行する。
 
-## 起動方法（ログイン・時間割）
+### 気をつけること
 
- 1. `.env.example` をコピーして `.env` を作り、`DATABASE_URL` にNeonの開発用ブランチの接続文字列を入れる。Neon の「Connect」画面で **Connection pooling をオフ**にした直接接続の文字列を使う（ホスト名に `-pooler` が入っていないもの）。`bin/migrate.php` はプール接続を受け付けない
- 2. ライブラリを `vendor/` に入れる（最初と、`composer.lock` が変わったとき）。Composer があれば `composer install`、なければ Docker Desktop を起動して `docker run --rm -v "${PWD}:/app" composer:2 install`（Mac と PowerShell）。入れないと、エディタに赤線が出て、共有コードの発行とファイルの保存が失敗する
- 3. `php bin/migrate.php` でテーブルを作る
- 4. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Render と同じ保護ヘッダーを付ける）
+- `docker compose down -v` は DB の中身も消すので、ふだんは使わない。
+- `DB_PASSWORD` は、最初に起動した後で変えるとつながらなくなる。
+- DB は PC ごとに別々になる。ほかの人が登録したアカウントや時間割は見えない。
+- `.env` に Neon の `DATABASE_URL` が残っていても、Docker では使われない。
+- 起動時に `port` や `8000` を含むエラーが出たら、8000 番を使っている `php -S` などを止める。
+- `no configuration file provided` と出たら、開いているフォルダが違う。
+- `--watch` で watch の設定がないと出たら、そのブランチが古い。main を取り込む。
+
+## Docker が入らない PC で動かす
+
+PHP 8.5・Composer・PostgreSQL 18 を PC に直接入れる。PHP は `pdo_pgsql`・`mbstring`・`curl`・`fileinfo`・`openssl` を有効にする。
+
+ 1. PostgreSQL で `CREATE ROLE zemi LOGIN PASSWORD 'zemi';` と `CREATE DATABASE zemi OWNER zemi;` を実行する
+ 2. `.env` に `DATABASE_URL=postgresql://zemi:zemi@localhost:5432/zemi?sslmode=disable`、`APP_URL=http://localhost:8000`、`APP_ENV=local` を書く。Neon の `DATABASE_URL` は消す
+ 3. `composer install` でライブラリを `vendor/` に入れる（最初と、`composer.lock` が変わったとき）
+ 4. `php bin/migrate.php` でテーブルを作る
+ 5. `php -S localhost:8000 -t public bin/router.php` で起動し、http://localhost:8000 を開く（`bin/router.php` は静的な `.html` にも Apache と同じ保護ヘッダーを付ける）
 
 `public/` の中だけがブラウザから見える。`.env` や `src/` を `public/` に入れないこと。
 確認メールはまだ送信されず、`storage/mail.log` に書き出される。
@@ -53,9 +95,11 @@ docker compose exec web php bin/migrate.php
 
 ## データ転送を使う
 
-1. `vendor/` にライブラリを入れる（上の「起動方法」の2）。Docker で動かす場合はビルド時に入る。
-2. 開発用 DB に `php bin/migrate.php` を実行する。転送の表は `006_data_transfer.sql` が作る。
-3. `APP_URL` に、受取人がアクセスできるアプリの URL を設定する。`TRANSFER_CODE_KEY` は `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` で生成し、サーバーの環境変数か `.env` に置く。鍵を変更すると発行済みのコードと受取リンクが無効になる。
+Docker では、項目を `.env` に書いてから起動し直す。1 と 5 の準備はいらない。
+
+1. `vendor/` にライブラリを入れる（`composer install`）。
+2. `php bin/migrate.php` を実行する。転送の表は `006_data_transfer.sql` が作る。
+3. `APP_URL` に、受取人がアクセスできるアプリの URL を設定する。`TRANSFER_CODE_KEY` は `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`（Docker では頭に `docker compose exec web` を付ける）で生成し、サーバーの環境変数か `.env` に置く。鍵を変更すると発行済みのコードと受取リンクが無効になる。
 4. ファイルを扱う環境では非公開の R2 バケットを用意する。対象バケットのオブジェクトを読み書きできる認証情報を `.env.example` の R2 の4項目に設定し、`items/` 配下をアップロードから8日後に削除するライフサイクルルールを付ける。文章は PostgreSQL に保存する。
 5. ローカル起動時は `php.ini` の `upload_max_filesize` を `25M`、`post_max_size` を `26M` 以上にする。Docker では設定済み。受取人もアプリへのログインが必要。
 

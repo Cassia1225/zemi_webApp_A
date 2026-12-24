@@ -1,4 +1,4 @@
-# Render（Docker の Web サービス）で動かすためのイメージ。手元でも docker build で同じ環境を作れる
+# web コンテナの中身（Apache と PHP）。compose.yaml から使う
 FROM php:8.5.12-apache
 
 # PostgreSQL へ接続する拡張（pdo_pgsql）を入れる
@@ -13,7 +13,7 @@ RUN apt-get update \
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-app.ini"
 
-# Apache：public/ だけを公開し、すべての応答に保護ヘッダーを付ける。ポートは Render の PORT に合わせる
+# Apache：public/ だけを公開し、すべての応答に保護ヘッダーを付ける。待ち受けるポートは下の PORT
 RUN a2enmod headers \
     && a2dissite 000-default \
     && : > /etc/apache2/ports.conf
@@ -28,7 +28,7 @@ COPY public ./public
 COPY src ./src
 COPY sql ./sql
 COPY bin ./bin
-# 開発用のメールログ（storage/mail.log）を書けるようにする。再起動で消える
+# 開発用のメールログ（storage/mail.log）を書けるようにする。compose.yaml のボリュームに残る
 RUN mkdir -p storage && chown www-data:www-data storage
 
 ENV PORT=10000
