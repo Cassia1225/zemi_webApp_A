@@ -117,7 +117,7 @@ iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF
 #classes li.past { color: var(--sub); }
 #classes li.past strong { font-weight: 400; }
 #classes li.now {
-  min-height: clamp(200px, 28vh, 300px);
+  min-height: 168px;
   border-radius: 22px;
   background: linear-gradient(115deg, #174E61, #1E6F80 60%, #2C7C80);
   color: #FFF;
@@ -154,7 +154,7 @@ iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF
 #items button:hover .name { text-decoration: underline; text-underline-offset: 4px; }
 #items .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #items .left { flex: none; }
-#items .soon { color: #A92F17; font-weight: 700; }
+#items .soon { padding: 1px 10px; border-radius: 6px; background: #FDDFBE; font-weight: 700; }
 #items-note:not(:empty) { margin: 6px 0 14px; }
 .retry { margin-top: 8px; }
 
@@ -168,7 +168,7 @@ iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF
 /* スマホ：メニューを下に置き、1列に並べる */
 @media (max-width: 600px) {
   header { min-height: 56px; padding: 0 12px 0 18px; font-size: 17px; }
-  .account span { display: none; }
+  .account { display: none; } /* ログアウトは設定の画面にもある */
   main { flex-direction: column; gap: 8px; padding: 0 10px 8px; }
   nav { order: 1; z-index: 1; align-self: stretch; display: flex; width: auto; padding: 5px; border-radius: 28px; background: rgb(255 255 255 / .86); }
   /* Home では中身がメニューの下をくぐる。最後の行が隠れないよう、下に余白を取る */

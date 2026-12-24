@@ -244,6 +244,8 @@ button:hover { background: var(--link-soft); }
 button:active { background: var(--line); }
 select { border-radius: 14px; font-family: inherit; }
 :is(a, button, select, input, textarea, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* 時間と音の選択は、影のない淡い色にして、動かすボタンと見分ける */
+button[onclick^="setTimer"], #alarm-test-btn { background: var(--link-soft); box-shadow: none; }
 #timer-start-btn { background: var(--go-bg); color: #fff; box-shadow: var(--go-shadow); }
 #timer-start-btn:hover { background: var(--go-dark); }
 button, select { min-height: 44px; }
