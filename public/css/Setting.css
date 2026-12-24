@@ -1,21 +1,10 @@
 /* 設定とアカウント削除の画面だけで使う。土台の Login.css（ログイン画面用）を、parts.css で上書きする */
 @import url("./parts.css?v=3");
 
-/* 左に写真、右に設定。写真は、右を下へ動かしても残る */
-body {
-    display: grid;
-    grid-template-columns: clamp(180px, 28vw, 300px) minmax(0, 1fr);
-    place-items: stretch;
-}
-body::before {
-    content: "";
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    background: var(--photo) 52% center / cover;
-}
+body { display: block; padding: 0; background: #FFF; }
 .auth-card {
-    max-width: 860px;
+    max-width: 960px;
+    margin: 0 auto;
     padding: 36px clamp(20px, 4.5vw, 48px) 56px;
     border: 0;
     border-radius: 0;
@@ -87,8 +76,6 @@ form > .errors { margin: 0; }
     .groups { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-    body { grid-template-columns: minmax(0, 1fr); align-content: start; }
-    body::before { position: static; height: 96px; background-position: center 60%; }
     .auth-card { padding-top: 24px; }
     form > button { align-self: stretch; }
 }

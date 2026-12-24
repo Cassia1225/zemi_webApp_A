@@ -134,6 +134,11 @@ function initializeToday({ open, load }) {
   }
 
   /* 今日の授業 */
+  // 暗い色の授業は文字を白にする。timetable.js の isDark と同じ計算
+  const isDark = color => {
+    const n = parseInt(color.slice(1), 16);
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
+  };
   const minutesOf = time => {
     const [hour, minute] = time.split(":").map(Number);
     return hour * 60 + minute;
@@ -179,7 +184,7 @@ function initializeToday({ open, load }) {
       const item = document.createElement("li");
       item.className = course === next ? "now" : minutesOf(end) <= now ? "past" : "";
       item.style.setProperty("--course", course.color);
-      const time = element("span", "time", "");
+      const time = element("span", isDark(course.color) ? "time dark" : "time", "");
       time.append(element("b", "", `${course.period}限`), element("span", "", `${start}–${end}`));
       const text = element("div", "", "");
       text.append(element("strong", "", course.name), element("span", "room", course.room));

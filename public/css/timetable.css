@@ -1049,3 +1049,18 @@ body.timetable.delete-mode .delete-btn {
 .timetable .year-menu { border-color: transparent; border-radius: 16px; }
 .timetable .receive-item { border-color: var(--line); border-radius: 14px; }
 .timetable :is(button, select, input, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* スマホ：列の幅を保って横に動かせるようにし、時限の列は左に残す */
+@media (max-width: 600px) {
+  .timetable .grid-stage { flex-wrap: wrap; align-content: flex-start; max-height: none; }
+  .timetable .grid-scroll { order: 1; flex: 1 0 100%; height: calc(100% - 50px); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 60px; border: 1px solid #C3CDD0; border-radius: 16px; }
+  .timetable .grid { flex: none; width: calc(200% - 60px); min-height: 400px; border: 0; border-radius: 0; overflow: visible; grid-template-columns: 60px repeat(6, minmax(0, 1fr)); }
+  .timetable .day-head { scroll-snap-align: start; }
+  .timetable .corner, .timetable .period-cell { position: sticky; left: 0; z-index: 1; }
+  .timetable .p-label { font-size: 14px; }
+  .timetable .p-time { white-space: normal; font-size: 11px; }
+  .timetable .nav-arrow { width: auto; height: 44px; padding: 0 16px; border-radius: 14px; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-size: 14px; }
+  .timetable #prevBtn::after { content: " 前のQ"; white-space: pre; }
+  .timetable #nextBtn::before { content: "次のQ "; white-space: pre; }
+  .timetable #nextBtn { margin-left: auto; }
+}

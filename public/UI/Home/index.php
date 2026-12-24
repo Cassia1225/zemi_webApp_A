@@ -78,14 +78,14 @@ endif;
         <div id="timer-on" hidden>
           <div class="ring" id="timer-ring"><span id="timer-left" role="timer"></span></div>
           <div class="buttons">
-            <button type="button" id="timer-toggle"></button>
+            <button type="button" id="timer-toggle" class="main"></button>
             <button type="button" data-open="relax">休憩を開く</button>
           </div>
         </div>
         <div id="timer-idle">
           <p id="timer-off">動いていません</p>
           <div class="buttons">
-            <button type="button" id="go-rest">5分休む</button>
+            <button type="button" id="go-rest" class="main">5分休む</button>
             <button type="button" data-open="relax">休憩を開く</button>
           </div>
         </div>
@@ -95,7 +95,7 @@ endif;
         <h2>もうすぐ消える預けもの</h2>
         <ul id="items"></ul>
         <p id="items-note"></p>
-        <button type="button" id="go-text" class="main">文章を預ける</button>
+        <div class="buttons"><button type="button" id="go-text">文章を預ける</button></div>
       </section>
     </div>
   </div>

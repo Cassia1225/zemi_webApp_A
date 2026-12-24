@@ -254,3 +254,30 @@ textarea { font-family: inherit; }
 @media (max-width: 600px) {
     #timer-box #alarm-test-btn { flex: none; }
 }
+
+#timer-display {
+    --left: 0;
+    display: grid;
+    place-items: center;
+    width: 220px;
+    aspect-ratio: 1;
+    margin: 14px 0 20px;
+    border-radius: 50%;
+    background:
+        radial-gradient(closest-side, #FFF 88%, transparent 89%),
+        conic-gradient(#1E5F74, #2F8791 calc(var(--left) * 1turn), #DCE5E7 0);
+}
+@media (max-width: 600px) {
+    #timer-display { width: 170px; margin-block: 8px 14px; font-size: 2.6rem; }
+}
+/* PC：左にタイマー、右に音楽とメモ、下にゲームと瞑想 */
+@media (min-width: 820px) {
+    main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 28px 48px; max-width: 960px; }
+    main > hr { display: none; }
+    main > section { margin: 0; }
+    main > section:nth-of-type(1) { grid-area: 1 / 2; text-align: left; }
+    main > section:nth-of-type(2) { grid-area: 1 / 1 / 3; }
+    main > section:nth-of-type(3) { grid-area: 2 / 2; text-align: left; }
+    main > section:nth-of-type(1) > div:first-child, main > section:nth-of-type(3) > div { justify-content: flex-start; }
+    #volume-container { justify-content: flex-start; }
+}

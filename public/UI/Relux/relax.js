@@ -103,6 +103,8 @@ function updateDisplay() {
     const mins = Math.floor(left / 60);
     const secs = left % 60;
     timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    // 円の色が付いた所が残り時間（relax.css）
+    timerDisplay.style.setProperty('--left', totalSeconds ? Math.min(1, remainingMs() / (totalSeconds * 1000)) : 0);
     timerStartBtn.textContent = endAt === null ? 'スタート' : '一時停止';
     // 動いているのに音を有効にできていないときだけ、有効にするボタンを出す
     if (soundBtn) soundBtn.hidden = !(endAt !== null && !audioReady());
