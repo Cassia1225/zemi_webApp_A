@@ -306,7 +306,12 @@ try {
     }
     $pdo->commit();
     // shareId は送信/受信の画面で自分のIDを表示するため(共有用の表が未作成でも表示できる)
-    api_ok(['csrfToken' => $csrfToken, 'shareId' => $me['public_share_id']] + $state);
+    // current は設定で選んだ今の年度とQ。画面が最初に開く場所に使う
+    api_ok([
+        'csrfToken' => $csrfToken,
+        'shareId' => $me['public_share_id'],
+        'current' => timetable_current($me, $state['years']),
+    ] + $state);
 } catch (InvalidArgumentException $error) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

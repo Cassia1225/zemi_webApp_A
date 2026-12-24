@@ -1,0 +1,47 @@
+/* 設定の画面だけで使う。土台は Login.css */
+
+/* Home の枠の中に出すので、内側の枠は付けない */
+.auth-card {
+    border: 0;
+}
+
+section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #888;
+}
+
+h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+p {
+    overflow-wrap: anywhere;
+}
+
+select {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+}
+
+.hint {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: #ddd;
+}
+
+.info {
+    margin: 0;
+}
+
+.info dt {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.info dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}

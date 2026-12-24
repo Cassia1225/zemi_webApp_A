@@ -34,7 +34,7 @@ function password_problem(string $password, string $confirm): ?string
 
 // Home の中で開ける画面の ID。ログイン後の戻り先はこの一覧からだけ組み立てる（M4）。
 // URL をそのまま信じると、よそのサイトへ飛ばす踏み台にされるため。Home の data-screen と合わせる。
-const APP_SCREENS = ['timetable', 'relax', 'transfer', 'receive'];
+const APP_SCREENS = ['timetable', 'relax', 'transfer', 'receive', 'settings'];
 
 /** 戻り先の画面 ID を確かめる。一覧にないものは null */
 function screen_id(mixed $value): ?string
@@ -100,6 +100,16 @@ function require_login(): array
     return $user;
 }
 
+/** Home の iframe で開く画面用：未ログインなら、画面全体をログイン画面へ移す。ログイン後は $screen に戻る */
+function require_login_in_home(string $screen): array
+{
+    $user = current_user();
+    if ($user === null) {
+        redirect_top('/UI/Login/Login.php?next=' . $screen);
+    }
+    return $user;
+}
+
 /** API用：未ログインなら401のJSONを返して終了する */
 function require_login_api(): array
 {
@@ -109,6 +119,41 @@ function require_login_api(): array
         api_error(401, 'UNAUTHENTICATED', 'ログインしてください。');
     }
     return $user;
+}
+
+/** 設定で大事な操作をする前に、今のパスワードを確かめる。問題があれば理由を返す。問題なければ null */
+function current_password_problem(array $user, string $password): ?string
+{
+    // 同時に送られても上限を超えないよう、照合の前に試行を記録する
+    if (!rate_limit_allow('password:' . $user['id'])) {
+        return '試行回数が多すぎます。15分ほど待ってからお試しください';
+    }
+    return password_verify($password, $user['password_hash']) ? null : '今のパスワードが違います';
+}
+
+/** ログイン中の本人のパスワードを変え、ほかの端末のログインを切る。同時に別の変更があったときは false */
+function change_password(array $user, string $password): bool
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    $update = $pdo->prepare(
+        'UPDATE users SET password_hash = ?, session_version = session_version + 1
+         WHERE id = ? AND password_hash = ? RETURNING session_version'
+    );
+    $update->execute([password_hash($password, PASSWORD_DEFAULT), $user['id'], $user['password_hash']]);
+    $version = $update->fetchColumn();
+    $pdo->prepare('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = ? AND used_at IS NULL')
+        ->execute([$user['id']]);
+    $pdo->commit();
+    if ($version === false) {
+        return false;
+    }
+
+    // login_user() は使わない。CSRF トークンを作り直すと、開いたままの時間割や転送で保存できなくなるため
+    session_regenerate_id(true);
+    $_SESSION['session_version'] = (int) $version;
+    rate_limit_clear('password:' . $user['id']);
+    return true;
 }
 
 function login_user(array $user): void

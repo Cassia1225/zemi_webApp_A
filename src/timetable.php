@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-/** DBの値を画面用に読み出す。必ず対象ユーザーの行だけを取得する。 */
-function timetable_state(PDO $pdo, int $userId): array
+/** 本人の年度を、画面の並び順で返す */
+function timetable_years(PDO $pdo, int $userId): array
 {
     $years = $pdo->prepare(
         'SELECT academic_year AS year, display_name AS name
@@ -10,6 +10,21 @@ function timetable_state(PDO $pdo, int $userId): array
           ORDER BY sort_order NULLS LAST, academic_year'
     );
     $years->execute([$userId]);
+    return $years->fetchAll();
+}
+
+/** 設定で選んだ「今の年度とQ」。未設定か、その年度が時間割から消えていれば null */
+function timetable_current(array $user, array $years): ?array
+{
+    if (!in_array($user['current_year'], array_column($years, 'year'), true) || $user['current_quarter'] === null) {
+        return null;
+    }
+    return ['year' => $user['current_year'], 'quarter' => $user['current_quarter']];
+}
+
+/** DBの値を画面用に読み出す。必ず対象ユーザーの行だけを取得する。 */
+function timetable_state(PDO $pdo, int $userId): array
+{
     $courses = $pdo->prepare(
         'SELECT c.academic_year AS year, c.quarter, c.day_of_week AS day, c.period,
                 c.series_id AS "seriesId", c.subject_name AS name,
@@ -22,7 +37,7 @@ function timetable_state(PDO $pdo, int $userId): array
     );
     $courses->execute([$userId]);
 
-    $state = ['years' => $years->fetchAll(), 'courses' => $courses->fetchAll()];
+    $state = ['years' => timetable_years($pdo, $userId), 'courses' => $courses->fetchAll()];
     $state['revision'] = hash('sha256', json_encode($state, JSON_THROW_ON_ERROR));
     return $state;
 }

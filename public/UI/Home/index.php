@@ -13,7 +13,7 @@ if ($user === null):
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ログイン | 学生サポートアプリ</title>
-  <script src="./Home.js?v=2" defer></script>
+  <script src="./Home.js?v=3" defer></script>
 </head>
 <body data-login-required>
   <a href="/UI/Login/Login.php">ログインへ進む</a>
@@ -30,7 +30,7 @@ endif;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>学生サポートアプリ</title>
 <link rel="stylesheet" href="./../../css/Home.css">
-<script src="./Home.js?v=2" defer></script>
+<script src="./Home.js?v=3" defer></script>
 </head>
 <body>
 
@@ -47,11 +47,12 @@ endif;
   <nav>
     <button>Home</button>
     <!-- 時間割の HTML・JS を変えたら ?v= を上げる（古いキャッシュを使わせない） -->
-    <button data-screen="timetable" data-src="./../TimeTable/timetable.html?v=3">時間割</button>
+    <button data-screen="timetable" data-src="./../TimeTable/timetable.html?v=4">時間割</button>
     <button data-screen="relax" data-src="./../Relux/relax.html">休憩</button>
     <button data-screen="transfer" data-src="../Data_Transfer/transfer.php">転送</button>
     <button hidden data-screen="receive" data-src="../Data_Transfer/transfer.php?view=receive">共有受取</button>
-    <button data-src="./../Setting/settings.html">設定</button>
+    <!-- data-reload：開くたびに読み直す（時間割で足した年度を、設定の選択肢に出すため） -->
+    <button data-screen="settings" data-reload data-src="../Setting/settings.php">設定</button>
   </nav>
 
   <div id="content">

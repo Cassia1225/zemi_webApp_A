@@ -5,25 +5,7 @@ require __DIR__ . '/../../../src/bootstrap.php';
 
 $receiving = ($_GET['view'] ?? '') === 'receive';
 $screen = $receiving ? 'receive' : 'transfer';
-if (current_user() === null):
-    // この画面は Home の iframe で開く。ここでリダイレクトすると iframe の中にログイン画面が出て、
-    // ログイン後に Home が二重になるため、画面全体を移す。
-    $login = '/UI/Login/Login.php?next=' . $screen;
-?>
-<!doctype html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <title>ログイン</title>
-    <script>window.top.location.replace(<?= json_encode($login, JSON_UNESCAPED_SLASHES) ?>);</script>
-</head>
-<body>
-    <a href="<?= h($login) ?>" target="_top">ログインへ進む</a>
-</body>
-</html>
-<?php
-    exit;
-endif;
+require_login_in_home($screen);
 $csrf = csrf_token();
 api_release_session();
 ?>

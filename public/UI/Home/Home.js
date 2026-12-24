@@ -40,6 +40,8 @@ function initializeHome() {
       iframe.title = button.textContent;
       frames[src] = iframe;
       content.append(iframe);
+    } else if (src && button.hasAttribute("data-reload")) {
+      frames[src].src = src;
     }
 
     // Homeと各画面の表示を切り替える
