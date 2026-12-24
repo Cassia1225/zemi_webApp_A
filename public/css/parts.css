@@ -1,44 +1,35 @@
-/* 設定とデータ転送の2画面で使う、色・文字・ボタン・入力欄。
-   ほかの画面では読み込まない。色は時間割（timetable.css）とそろえる */
+/* 設定とデータ転送の2画面で使う、色・文字・ボタン・入力欄。ほかの画面では読み込まない。
+   写真：https://unsplash.com/photos/assorted-color-lockers-VLaKsTkmVhk（Unsplash ライセンス） */
 
 :root {
     color-scheme: light;
-    --paper: #FAF7EF;       /* 背景 */
-    --field: #FFFEFA;       /* 入力欄 */
-    --ink: #2E2C27;         /* 本文 */
-    --sub: #5F5A4E;         /* 説明 */
-    --line: #D9D2C0;        /* 区切り線 */
-    --edge: #8A8371;        /* 入力欄とボタンの枠（背景との差 3:1 以上） */
-    --main: #24344D;        /* 見出し・主なボタン */
-    --on-main: #FFFFFF;     /* 主なボタンの文字 */
-    --soft: #E9E8E4;        /* 選んでいる項目・お知らせの背景 */
-    --danger: #A12B1F;
-    --danger-soft: #F9E4DE;
-    --sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', 'Noto Sans JP', sans-serif;
-    --heading: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', 'MS PMincho', serif;
+    --ink: #1B1B1B;         /* 本文・見出し */
+    --sub: #595959;         /* 説明 */
+    --line: #D9D9D9;        /* 区切り線 */
+    --edge: #767676;        /* 入力欄の枠 */
+    --go: #C4351C;          /* 保存など、主なボタン（写真の赤） */
+    --go-dark: #9C2813;
+    --link: #1F6A60;        /* ほかのボタン・リンク・選んだ項目（写真の青緑） */
+    --link-soft: #E3EFED;
+    --danger-soft: #FBE9E5;
+    --photo: url("/images/lockers.jpg");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
 body {
-    display: block;
     margin: 0;
     padding: 0;
-    background: var(--paper);
+    background: #FFF;
     color: var(--ink);
-    font: 16px/1.7 var(--sans);
+    font: 16px/1.65 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif;
 }
 
-h1, h2 {
-    margin: 0;
-    color: var(--main);
-    font-family: var(--heading);
-    line-height: 1.4;
-}
-h1 { font-size: clamp(26px, 4vw, 34px); }
-h2 { font-size: 21px; }
-a { color: var(--main); text-underline-offset: 3px; }
+h1, h2 { margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(28px, 3.4vw, 36px); font-weight: 800; }
+h2 { font-size: 20px; font-weight: 700; }
+a { color: var(--link); text-underline-offset: 4px; }
 
 .hint {
     margin: 0;
@@ -50,71 +41,40 @@ a { color: var(--main); text-underline-offset: 3px; }
 /* 入力欄。高さ 48px、文字 16px（iPhone で押したときに拡大されない大きさ） */
 input:not([type="radio"], [type="hidden"]), select, textarea {
     width: 100%;
-    min-height: 48px;
+    min-height: 50px;
     padding: 10px 12px;
     border: 1px solid var(--edge);
-    border-radius: 4px;
-    background: var(--field);
+    border-radius: 0;
+    background: #FFF;
     color: var(--ink);
     font: inherit;
 }
-textarea { display: block; resize: vertical; }
+textarea { display: block; }
 
-/* ボタン。塗りは主な操作だけに使う */
+/* 赤は保存・預けるなど。枠だけ（secondary）と文字だけ（plain）は、それ以外の操作 */
 button {
     min-height: 48px;
     margin: 0;
-    padding: 10px 20px;
-    border: 1px solid var(--main);
-    border-radius: 4px;
-    background: var(--main);
-    color: var(--on-main);
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 0;
+    background: var(--go);
+    color: #FFF;
     font: inherit;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
 }
-button:hover { filter: brightness(1.25); }
+button:hover { background: var(--go-dark); }
 button:disabled { opacity: .55; cursor: wait; }
-button.secondary { background: transparent; color: var(--main); }
-button.secondary:hover { background: var(--soft); filter: none; }
-button.danger { border-color: transparent; background: transparent; color: var(--danger); }
-button.danger:hover { background: var(--danger-soft); filter: none; }
+button.secondary { border: 2px solid var(--link); background: #FFF; color: var(--link); }
+button.secondary:hover { background: var(--link-soft); }
+button.plain { padding-inline: 8px; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+button.plain:hover { background: var(--link-soft); }
+button.danger { padding-inline: 8px; background: none; color: var(--sub); font-weight: 400; }
+button.danger:hover { background: var(--danger-soft); color: var(--go-dark); }
 
 :is(a, button, input, select, textarea, summary):focus-visible,
-.segments label:has(:focus-visible) {
+label:has(> input[type="radio"]:focus-visible) {
     outline: 3px solid #1A73D9;
     outline-offset: 2px;
-}
-
-/* 2〜4個から1つ選ぶ欄。中身はふつうのラジオボタンなので、矢印キーでも選べる */
-.segments {
-    display: flex;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--edge);
-    border-radius: 4px;
-    background: var(--field);
-}
-.segments label {
-    position: relative;
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 46px;
-    margin: 0;
-    padding: 6px 14px;
-    color: var(--ink);
-    font-size: 16px;
-    font-weight: 400;
-    text-align: center;
-    cursor: pointer;
-}
-.segments label + label { border-left: 1px solid var(--line); }
-.segments label:hover { background: var(--soft); }
-.segments input { position: absolute; opacity: 0; }
-.segments label:has(:checked) {
-    background: var(--main);
-    color: var(--on-main);
-    font-weight: 600;
 }

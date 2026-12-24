@@ -50,17 +50,19 @@ document.querySelector('[data-open-screen]').addEventListener('click', (event) =
   window.parent.dispatchEvent(new CustomEvent('transfer:open', { detail: screen }));
 });
 
-function copyTextButton(text) {
+function copyTextButton(text, style) {
   return button('文章をコピー', async () => {
     await copy(text);
     notify('コピーしました。');
-  });
+  }, style);
 }
 
 function itemContent(item) {
   const content = document.createElement('div');
   const label = document.createElement('strong');
-  label.textContent = item.kind === 'file' ? item.name : '文章';
+  // 文章には名前がないので、最初の行を見出しにする
+  const firstLine = item.kind === 'text' ? item.text.trim().split(/\r?\n/)[0] : '';
+  label.textContent = item.kind === 'file' ? item.name : firstLine;
   if (item.sharing) {
     const state = document.createElement('span');
     state.className = 'sharing';
@@ -72,13 +74,15 @@ function itemContent(item) {
   expiry.textContent = expiration(item.expiresAt);
   content.append(label, expiry);
 
-  if (item.kind === 'text') {
-    const text = document.createElement('textarea');
-    text.value = item.text;
-    text.readOnly = true;
-    text.rows = 3;
-    text.setAttribute('aria-label', '保存した文章');
-    content.append(text);
+  if (item.kind === 'text' && item.text.trim() !== firstLine) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = '全文を見る';
+    const text = document.createElement('p');
+    text.textContent = item.text;
+    details.append(summary, text);
+    details.open = !saveForm; // 受け取った側では、はじめから開いておく
+    content.append(details);
   }
   return content;
 }
@@ -180,27 +184,26 @@ if (saveForm) {
     actions.className = 'actions';
     row.append(itemContent(item), actions);
 
-    if (item.kind === 'text') {
-      actions.append(copyTextButton(item.text));
-    } else {
-      actions.append(button('ダウンロード', () => download('items.php?action=download&id=' + item.id, item.name)));
-    }
-
-    actions.append(button(item.sharing ? '共有コードを再発行' : '共有コードを発行', async () => {
-      if (item.sharing && !window.confirm('前の共有コードを停止し、新しいコードを発行しますか？')) return;
+    actions.append(button(item.sharing ? 'コードを作り直す' : 'コードを作る', async () => {
+      if (item.sharing && !window.confirm('前の共有コードを停止し、新しいコードを作りますか？')) return;
       const share = await change('share', item.id);
       showShare(share);
       await loadBox();
     }));
+    if (item.kind === 'text') {
+      actions.append(copyTextButton(item.text, 'plain'));
+    } else {
+      actions.append(button('ダウンロード', () => download('items.php?action=download&id=' + item.id, item.name), 'plain'));
+    }
     if (item.sharing) {
       actions.append(button('共有を停止', async () => {
         await change('stop', item.id);
         await loadBox();
         notify('共有を停止しました。');
-      }));
+      }, 'plain'));
     }
     actions.append(button('削除', async () => {
-      if (!window.confirm('保存した内容を削除しますか？')) return;
+      if (!window.confirm('預けた内容を削除しますか？')) return;
       await change('delete', item.id);
       await loadBox();
       notify('削除しました。');
@@ -229,7 +232,7 @@ if (saveForm) {
       saveForm.reset();
       updateKind();
       await loadBox();
-      notify('共有ボックスに保存しました。');
+      notify('預けました。');
     }).finally(() => {
       saveFields.disabled = false;
       loadMemo();
