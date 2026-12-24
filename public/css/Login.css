@@ -1,10 +1,8 @@
+/* ログイン・新規登録・パスワード再設定の画面。設定の画面も読み込み、Setting.css で上書きする */
+@import url("./theme.css?v=1");
+
 * {
     box-sizing: border-box;
-}
-
-:root {
-    --center-margin: 0 auto;
-    --primary-color: #fff;
 }
 
 body {
@@ -13,27 +11,30 @@ body {
     display: grid;
     place-items: center;
     padding: 16px;
-    font-family: sans-serif;
+    font-family: var(--font);
     line-height: 1.6;
-    background: #333;
-    color: var(--primary-color);
+    background: var(--mesh) fixed;
+    color: var(--ink);
 }
 
 .auth-card {
     width: 100%;
-    max-width: 400px;
-    padding: 24px;
-    border: 2px solid var(--primary-color);
+    max-width: 440px;
+    padding: clamp(24px, 6vw, 40px);
+    border-radius: 28px;
+    background: rgb(255 255 255 / .8);
+    box-shadow: inset 0 1px 0 #FFF, 0 16px 44px rgb(70 70 80 / .2);
 }
 
 .app-name {
     margin: 0;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 h1 {
-    margin: 4px 0 20px;
-    font-size: 24px;
+    margin: 2px 0 20px;
+    font-size: 30px;
+    line-height: 1.3;
 }
 
 form {
@@ -44,44 +45,71 @@ form {
 
 label {
     margin-top: 10px;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 input {
     width: 100%;
-    padding: 10px;
+    min-height: 50px;
+    padding: 10px 14px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: #FFF;
+    color: var(--ink);
+    font: inherit;
     font-size: 16px;
 }
 
 button {
-    margin-top: 18px;
-    padding: 10px;
-    font-size: 16px;
+    min-height: 50px;
+    margin-top: 20px;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 25px;
+    background: var(--go-bg);
+    color: #FFF;
+    box-shadow: var(--go-shadow);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
     cursor: pointer;
 }
 
+button:hover {
+    background: var(--go-dark);
+}
+
 a {
-    color: var(--primary-color);
+    color: var(--link);
+    text-underline-offset: 4px;
+}
+
+:is(a, button, input):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .links {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px;
-    margin: 20px 0 0;
-    font-size: 14px;
+    gap: 8px 16px;
+    margin: 22px 0 0;
+    font-size: 15px;
 }
 
 .notice {
-    padding: 10px;
-    background: var(--primary-color);
-    color: #333;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: var(--link);
+    color: #FFF;
 }
 
 .errors {
     margin: 0 0 12px;
-    padding: 10px 10px 10px 28px;
-    background: #fdd;
-    color: #800;
+    padding: 10px 16px 10px 32px;
+    border-radius: 14px;
+    background: var(--danger-soft);
+    color: var(--go-dark);
+    font-weight: 700;
 }

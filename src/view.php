@@ -58,7 +58,7 @@ function page_header(string $title, ?string $css = null): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($title) ?> | 学生サポートアプリ</title>
-    <link rel="stylesheet" href="/css/Login.css">
+    <link rel="stylesheet" href="/css/Login.css?v=2">
     <?php if ($css !== null): ?>
         <link rel="stylesheet" href="<?= h($css) ?>">
     <?php endif; ?>

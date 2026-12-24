@@ -1,19 +1,9 @@
-/* 設定とデータ転送の2画面で使う、色・文字・ボタン・入力欄。ほかの画面では読み込まない。
+@import url("./theme.css?v=1");
+
+/* 設定とデータ転送の2画面で使う、文字・ボタン・入力欄。ほかの画面では読み込まない。
    写真：https://unsplash.com/photos/assorted-color-lockers-VLaKsTkmVhk（Unsplash ライセンス） */
 
-:root {
-    color-scheme: light;
-    --ink: #1B1B1B;         /* 本文・見出し */
-    --sub: #595959;         /* 説明 */
-    --line: #D9D9D9;        /* 区切り線 */
-    --edge: #767676;        /* 入力欄の枠 */
-    --go: #C4351C;          /* 保存など、主なボタン（写真の赤） */
-    --go-dark: #9C2813;
-    --link: #1F6A60;        /* ほかのボタン・リンク・選んだ項目（写真の青緑） */
-    --link-soft: #E3EFED;
-    --danger-soft: #FBE9E5;
-    --photo: url("/images/lockers.jpg");
-}
+:root { --photo: url("/images/lockers.jpg"); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -23,11 +13,11 @@ body {
     padding: 0;
     background: #FFF;
     color: var(--ink);
-    font: 16px/1.65 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', 'Noto Sans JP', sans-serif;
+    font: 16px/1.65 var(--font);
 }
 
 h1, h2 { margin: 0; line-height: 1.3; }
-h1 { font-size: clamp(28px, 3.4vw, 36px); font-weight: 800; }
+h1 { font-size: clamp(28px, 3.4vw, 36px); font-weight: 700; }
 h2 { font-size: 20px; font-weight: 700; }
 a { color: var(--link); text-underline-offset: 4px; }
 
@@ -44,21 +34,22 @@ input:not([type="radio"], [type="hidden"]), select, textarea {
     min-height: 50px;
     padding: 10px 12px;
     border: 1px solid var(--edge);
-    border-radius: 0;
+    border-radius: 14px;
     background: #FFF;
     color: var(--ink);
     font: inherit;
 }
 textarea { display: block; }
 
-/* 赤は保存・預けるなど。枠だけ（secondary）と文字だけ（plain）は、それ以外の操作 */
+/* 赤は保存・預けるなど。白（secondary）と文字だけ（plain）は、それ以外の操作 */
 button {
     min-height: 48px;
     margin: 0;
     padding: 10px 22px;
     border: 0;
-    border-radius: 0;
-    background: var(--go);
+    border-radius: 14px;
+    background: var(--go-bg);
+    box-shadow: var(--go-shadow);
     color: #FFF;
     font: inherit;
     font-weight: 700;
@@ -66,15 +57,15 @@ button {
 }
 button:hover { background: var(--go-dark); }
 button:disabled { opacity: .55; cursor: wait; }
-button.secondary { border: 2px solid var(--link); background: #FFF; color: var(--link); }
+button.secondary { background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); }
 button.secondary:hover { background: var(--link-soft); }
-button.plain { padding-inline: 8px; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+button.plain { padding-inline: 8px; background: none; box-shadow: none; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
 button.plain:hover { background: var(--link-soft); }
-button.danger { padding-inline: 8px; background: none; color: var(--sub); font-weight: 400; }
+button.danger { padding-inline: 8px; background: none; box-shadow: none; color: var(--sub); font-weight: 400; }
 button.danger:hover { background: var(--danger-soft); color: var(--go-dark); }
 
 :is(a, button, input, select, textarea, summary):focus-visible,
 label:has(> input[type="radio"]:focus-visible) {
-    outline: 3px solid #1A73D9;
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 }

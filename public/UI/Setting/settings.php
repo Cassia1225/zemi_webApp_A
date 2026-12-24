@@ -78,7 +78,7 @@ $showErrorsFor = static function (string $action) use ($errors): void {
     }
 };
 
-page_header('設定', '/css/Setting.css?v=3');
+page_header('設定', '/css/Setting.css?v=4');
 if (!in_array(post_string('action'), ['name', 'term', 'pomodoro', 'password'], true)) {
     show_errors($errors);
 }

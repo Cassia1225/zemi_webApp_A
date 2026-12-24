@@ -16,8 +16,8 @@ api_release_session();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= h($csrf) ?>">
     <title><?= $receiving ? '共有を受け取る' : 'データ転送' ?></title>
-    <link rel="stylesheet" href="/css/parts.css?v=2">
-    <link rel="stylesheet" href="./transfer.css?v=4">
+    <link rel="stylesheet" href="/css/parts.css?v=3">
+    <link rel="stylesheet" href="./transfer.css?v=5">
     <script src="/js/api.js?v=5" data-screen="<?= $screen ?>" defer></script>
     <script src="./transfer.js?v=5" defer></script>
 </head>

@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ミニゲーム選択</title>
+    <link rel="stylesheet" href="/css/theme.css?v=1">
     <style>
         /* CSS: リラックス画面に合わせた落ち着いた配色とカードレイアウト */
         body {
-            font-family: sans-serif;
-            background-color: #f7f9fc;
-            color: #333;
+            font-family: var(--font);
+            background-color: #fff;
+            color: var(--ink);
             text-align: center;
             margin: 0;
             padding: 20px;
@@ -21,16 +22,15 @@
             background: #fff;
             padding: 40px 20px;
             border-radius: 12px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-        }
+                    }
 
         h1 {
-            color: #4a5568;
+            color: #3B484D;
             margin-bottom: 10px;
         }
 
         p {
-            color: #718096;
+            color: var(--sub);
             margin-bottom: 30px;
         }
 
@@ -44,9 +44,10 @@
         /* リンクタグ自体をカードとしてスタイリング */
         .game-card {
             display: block;
-            background: #edf2f7;
+            background: #F1F6F7;
             border: 2px solid transparent;
-            border-radius: 10px;
+            border-radius: 20px;
+            box-shadow: var(--soft-shadow);
             padding: 20px;
             width: 200px;
             text-decoration: none; /* リンクの下線を消す */
@@ -57,34 +58,34 @@
         /* ホバー時の浮き上がりアクション */
         .game-card:hover {
             transform: translateY(-5px);
-            background: #e2e8f0;
-            border-color: #63b3ed;
+            background: var(--link-soft);
+            border-color: var(--link);
             box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
         }
 
         .game-card h3 {
             margin: 0 0 10px 0;
-            color: #2b6cb0;
+            color: var(--link);
             font-size: 1.2rem;
         }
 
         .game-card p {
             margin: 0;
             font-size: 0.9rem;
-            color: #4a5568;
+            color: #3B484D;
             line-height: 1.4;
         }
 
         .back-link {
             display: inline-block;
             margin-top: 40px;
-            color: #718096;
+            color: var(--sub);
             text-decoration: none;
             font-size: 0.95rem;
         }
 
         .back-link:hover {
-            color: #2d3748;
+            color: var(--ink);
             text-decoration: underline;
         }
     </style>

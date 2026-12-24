@@ -1,4 +1,6 @@
 @charset "UTF-8";
+@import url("./theme.css?v=1");
+
 
 /* 全体設定（目に優しい白基調・柔らかいフォント・中央寄せ） */
 * {
@@ -8,9 +10,9 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background-color: #fcfcf9;
-    color: #333333;
+    font-family: var(--font);
+    background-color: #fff;
+    color: var(--ink);
     line-height: 1.6;
     padding: 24px;
     display: flex;
@@ -28,7 +30,7 @@ header {
 header h1 {
     font-size: 1.8rem;
     font-weight: bold;
-    color: #222222;
+    color: var(--ink);
 }
 
 /* メインコンテナ */
@@ -45,13 +47,13 @@ section {
 
 hr {
     border: none;
-    border-top: 1px solid #d8d8cf;
+    border-top: 1px solid var(--line);
     margin: 20px 0;
 }
 
 /* ラベル・テキスト */
 label, span {
-    color: #444444;
+    color: var(--ink);
     font-size: 1rem;
 }
 
@@ -59,17 +61,17 @@ label, span {
 select {
     max-width: 100%;
     padding: 5px 10px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--edge);
     border-radius: 4px;
     background-color: #ffffff;
-    color: #333;
+    color: var(--ink);
     font-size: 0.95rem;
     outline: none;
     cursor: pointer;
 }
 
 select:focus {
-    border-color: #888;
+    border-color: var(--link);
 }
 
 /* ボタン */
@@ -78,7 +80,7 @@ button {
     border: 1px solid #b5b5b0;
     border-radius: 4px;
     background-color: #f4f4f0;
-    color: #333;
+    color: var(--ink);
     font-size: 0.9rem;
     cursor: pointer;
     transition: background-color 0.15s ease;
@@ -106,7 +108,7 @@ button:active {
 }
 
 #volume-slider {
-    accent-color: #666;
+    accent-color: var(--link);
     cursor: pointer;
 }
 
@@ -131,7 +133,7 @@ section > div:first-child {
     font-size: 2.2rem;
     font-weight: bold;
     font-family: monospace, sans-serif;
-    color: #222;
+    color: var(--ink);
     margin-bottom: 10px;
 }
 
@@ -150,28 +152,28 @@ section > div:first-child {
     width: 100%;
     max-width: 500px;
     padding: 10px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--edge);
     border-radius: 4px;
     background-color: #ffffff;
-    color: #333;
+    color: var(--ink);
     font-size: 1rem; /* スマホで入力時に自動ズームされないよう16px相当に設定 */
     outline: none;
     resize: vertical;
 }
 
 #memo-input:focus {
-    border-color: #888;
+    border-color: var(--link);
 }
 
 /* 4. リンク */
 a {
-    color: #333333;
+    color: var(--ink);
     text-decoration: underline;
     transition: color 0.15s ease;
 }
 
 a:hover {
-    color: #666666;
+    color: var(--sub);
 }
 
 /* -------------------------------------------------------------
@@ -234,4 +236,21 @@ a:hover {
         flex: 1;
         padding: 10px 12px;
     }
+}
+
+/* ボタンと角丸を、ほかの画面とそろえる（色と影は theme.css） */
+button { border-color: transparent; border-radius: 14px; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-family: inherit; font-weight: 700; }
+button:hover { background: var(--link-soft); }
+button:active { background: var(--line); }
+select { border-radius: 14px; font-family: inherit; }
+:is(a, button, select, input, textarea, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#timer-start-btn { background: var(--go-bg); color: #fff; box-shadow: var(--go-shadow); }
+#timer-start-btn:hover { background: var(--go-dark); }
+button, select { min-height: 44px; }
+textarea { font-family: inherit; }
+#memo-input { border-radius: 14px; }
+#timer-display { font-family: inherit; font-size: 3.2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#timer-box #alarm-controls { flex-wrap: wrap; align-items: center; margin-top: 16px; }
+@media (max-width: 600px) {
+    #timer-box #alarm-test-btn { flex: none; }
 }
