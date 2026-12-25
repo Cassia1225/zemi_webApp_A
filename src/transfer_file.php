@@ -77,6 +77,68 @@ function transfer_autoload(): void
     require_once $file;
 }
 
+// R2 の4項目がすべて空の手元の環境では、ファイルをこの PC の storage/ に置く。
+// 一部だけ書いてあるときは書き忘れなので、R2 側の設定エラーにする。
+function transfer_uses_local_storage(): bool
+{
+    return env('APP_ENV') === 'local'
+        && env('R2_ACCOUNT_ID') . env('R2_BUCKET') . env('R2_ACCESS_KEY_ID') . env('R2_SECRET_ACCESS_KEY') === '';
+}
+
+function transfer_local_dir(): string
+{
+    return __DIR__ . '/../storage/transfer';
+}
+
+// 保存名は置き場所で分ける。後から R2 を設定しても、先に預けたファイルを取り出せる。
+function transfer_new_key(): string
+{
+    return (transfer_uses_local_storage() ? 'local/' : 'items/') . bin2hex(random_bytes(16));
+}
+
+function transfer_local_path(string $key): string
+{
+    if (!preg_match('~\Alocal/([a-f0-9]{32})\z~', $key, $matches)) {
+        throw new RuntimeException('Invalid local storage key');
+    }
+    return transfer_local_dir() . '/' . $matches[1];
+}
+
+function transfer_store_file(string $key, string $source, string $mime): void
+{
+    if (!str_starts_with($key, 'local/')) {
+        transfer_r2('putObject', $key, ['SourceFile' => $source, 'ContentType' => $mime]);
+        return;
+    }
+    $dir = transfer_local_dir();
+    if ((!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) || !@copy($source, transfer_local_path($key))) {
+        error_log('Transfer: cannot write to storage/transfer');
+        throw new TransferProblem(502, 'STORAGE_ERROR', 'ファイルを保存できませんでした。');
+    }
+}
+
+function transfer_remove_file(string $key): void
+{
+    if (!str_starts_with($key, 'local/')) {
+        transfer_r2('deleteObject', $key);
+        return;
+    }
+    $path = transfer_local_path($key);
+    if (is_file($path) && !@unlink($path)) {
+        error_log('Transfer: cannot delete a file in storage/transfer');
+    }
+}
+
+// R2 の「8日で削除」のルールと同じことを、PC に置いたファイルにする。
+function transfer_cleanup_local_files(): void
+{
+    foreach (glob(transfer_local_dir() . '/*') ?: [] as $path) {
+        if (is_file($path) && filemtime($path) < time() - 8 * 86400) {
+            @unlink($path);
+        }
+    }
+}
+
 function transfer_r2(string $operation, string $key, array $options = []): Aws\Result
 {
     transfer_autoload();
@@ -126,8 +188,16 @@ function transfer_send_file(array $item): never
     if ($item['kind'] !== 'file') {
         throw new TransferProblem(404, 'ITEM_NOT_FOUND', 'ファイルが見つかりません。');
     }
-    $result = transfer_r2('getObject', $item['r2_key']);
-    $stream = $result['Body'];
+    if (str_starts_with($item['r2_key'], 'local/')) {
+        $path = transfer_local_path($item['r2_key']);
+        $handle = is_file($path) ? fopen($path, 'rb') : false;
+        if ($handle === false) {
+            throw new TransferProblem(404, 'ITEM_NOT_FOUND', 'ファイルが見つかりません。');
+        }
+        $stream = null;
+    } else {
+        $stream = transfer_r2('getObject', $item['r2_key'])['Body'];
+    }
     $name = $item['file_name'];
     $fallback = 'download.' . strtolower(pathinfo($name, PATHINFO_EXTENSION));
 
@@ -137,6 +207,11 @@ function transfer_send_file(array $item): never
     header('Cache-Control: private, no-store');
     header('X-Content-Type-Options: nosniff');
     header('Content-Security-Policy: sandbox');
+    if ($stream === null) {
+        fpassthru($handle);
+        fclose($handle);
+        exit;
+    }
     try {
         while (!$stream->eof()) {
             echo $stream->read(65536);

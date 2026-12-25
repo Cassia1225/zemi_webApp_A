@@ -100,7 +100,7 @@ Docker では、項目を `.env` に書いてから起動し直す。1 と 5 の
 1. `vendor/` にライブラリを入れる（`composer install`）。
 2. `php bin/migrate.php` を実行する。転送の表は `006_data_transfer.sql` が作る。
 3. `APP_URL` に、受取人がアクセスできるアプリの URL を設定する。`TRANSFER_CODE_KEY` は `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`（Docker では頭に `docker compose exec web` を付ける）で生成し、サーバーの環境変数か `.env` に置く。鍵を変更すると発行済みのコードと受取リンクが無効になる。
-4. ファイルを扱う環境では非公開の R2 バケットを用意する。対象バケットのオブジェクトを読み書きできる認証情報を `.env.example` の R2 の4項目に設定し、`items/` 配下をアップロードから8日後に削除するライフサイクルルールを付ける。文章は PostgreSQL に保存する。
+4. ファイルの保存先。手元（`APP_ENV=local`。Docker を含む）で `.env` の R2 の4項目がすべて空なら、この PC の `storage/transfer/`（Docker では `storage` ボリューム）に置くので、準備はいらない。R2 を使う場合は非公開のバケットを用意する。対象バケットのオブジェクトを読み書きできる認証情報を `.env.example` の R2 の4項目に設定し、`items/` 配下をアップロードから8日後に削除するライフサイクルルールを付ける。文章は PostgreSQL に保存する。
 5. ローカル起動時は `php.ini` の `upload_max_filesize` を `25M`、`post_max_size` を `26M` 以上にする。Docker では設定済み。受取人もアプリへのログインが必要。
 
 1ファイル20 MiB、自分用データは保存から7日。共有は発行から24時間または元データの期限の早い方まで。共有コードは発行時に控える。再発行すると前のコードが使えなくなる。個人・全体の保存上限は `.env.example` に初期値を載せている。
