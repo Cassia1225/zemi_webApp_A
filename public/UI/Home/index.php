@@ -32,7 +32,7 @@ endif;
 <link rel="stylesheet" href="./../../css/Home.css?v=3">
 <script src="/js/api.js?v=3" defer></script>
 <script src="./Home.js?v=4" defer></script>
-<link rel="stylesheet" href="/css/glass.css?v=1">
+<link rel="stylesheet" href="/css/glass.css?v=3">
 <script src="/js/glass.js?v=1"></script>
 </head>
 <body>

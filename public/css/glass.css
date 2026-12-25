@@ -8,13 +8,8 @@
     --glass-blur: blur(20px) saturate(1.6);
     --glass-edge: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .6),
                   0 10px 30px rgb(40 70 110 / .16);
-    /* ガラスは後ろに色がないと分からないので、背景にぼんやりした色の丸を重ねる */
-    --backdrop:
-        radial-gradient(38vmax 38vmax at 12% 88%, rgb(120 220 205 / .75), transparent 70%),
-        radial-gradient(34vmax 34vmax at 78% 8%, rgb(255 150 185 / .7), transparent 70%),
-        radial-gradient(40vmax 40vmax at 92% 92%, rgb(175 160 255 / .65), transparent 70%),
-        radial-gradient(30vmax 30vmax at 30% 6%, rgb(110 190 245 / .75), transparent 70%),
-        linear-gradient(118deg, #BFE4F7 0%, #EAF4FD 45%, #FFD9E3 100%);
+    /* 背景は theme.css の水色から桃色の2色（Lua の指定） */
+    --backdrop: var(--mesh);
 }
 
 :root, :root body { background: var(--backdrop) fixed; }
@@ -99,8 +94,16 @@
 :root.framed body:has(.auth-card) { padding: 4px; }
 
 /* ---------- データ転送 ---------- */
+/* 転送を開いている間は、アプリ全体の背景をぼかしたロッカーにする。
+   写真は lockers.jpg をあらかじめぼかしたもの（実行時の filter は重いので使わない） */
+:root:has(iframe[src*="transfer.php"]:not([hidden])),
+:root:has(iframe[src*="transfer.php"]:not([hidden])) body {
+    background: linear-gradient(rgb(255 255 255 / .42), rgb(255 255 255 / .42)),
+                url("/images/lockers-blur.jpg") center / cover fixed;
+}
+:root main:has(.panel)::before { display: none; } /* 上の写真の帯は出さない */
+:root .box { grid-area: 1 / 2 / 3; }
 :root.framed main:has(.panel) { gap: 16px; padding: 4px; }
-:root main:has(.panel)::before { border-radius: 24px; box-shadow: var(--glass-edge); }
 :root .panel { height: calc(100vh - 8px); top: 4px; }
 :root .box { padding-top: 22px; }
 :root dialog { background: rgb(255 255 255 / .84); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
@@ -109,7 +112,6 @@
 @media (max-width: 760px) {
     :root .panel { height: auto; }
     :root.framed main:has(.panel) { display: flex; flex-direction: column; gap: 10px; }
-    :root main:has(.panel)::before { flex: none; }
 }
 
 /* ---------- 透けない表示 ----------

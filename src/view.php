@@ -62,7 +62,7 @@ function page_header(string $title, ?string $css = null): void
     <?php if ($css !== null): ?>
         <link rel="stylesheet" href="<?= h($css) ?>">
     <?php endif; ?>
-    <link rel="stylesheet" href="/css/glass.css?v=1">
+    <link rel="stylesheet" href="/css/glass.css?v=3">
     <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
