@@ -17,9 +17,9 @@ api_release_session();
     <meta name="csrf-token" content="<?= h($csrf) ?>">
     <title><?= $receiving ? '共有を受け取る' : 'データ転送' ?></title>
     <link rel="stylesheet" href="/css/parts.css?v=4">
-    <link rel="stylesheet" href="./transfer.css?v=5">
+    <link rel="stylesheet" href="./transfer.css?v=6">
     <script src="/js/api.js?v=5" data-screen="<?= $screen ?>" defer></script>
-    <script src="./transfer.js?v=5" defer></script>
+    <script src="./transfer.js?v=6" defer></script>
 </head>
 <body>
 <main>
@@ -51,8 +51,8 @@ api_release_session();
                         <textarea id="transfer-text" name="text" rows="7" maxlength="20000" aria-label="預ける文章" required></textarea>
                     </div>
                     <div id="file-fields" hidden>
-                        <input id="transfer-file" name="file" type="file" aria-label="預けるファイル" aria-describedby="file-hint" accept=".pdf,.png,.jpeg,.jpg,.gif,.txt,.docx,.xlsx,.pptx,.zip" disabled>
-                        <p class="hint" id="file-hint">枠の中へドラッグしても選べます。1ファイル20 MiBまで。PDF、画像、TXT、Office文書、ZIPに対応。</p>
+                        <input id="transfer-file" name="file" type="file" multiple aria-label="預けるファイル" aria-describedby="file-hint" accept=".pdf,.png,.jpeg,.jpg,.gif,.txt,.docx,.xlsx,.pptx,.zip" disabled>
+                        <p class="hint" id="file-hint">複数まとめて選べます。枠の中へドラッグしても選べます。1ファイル20 MiBまで。PDF、画像、TXT、Office文書、ZIPに対応。</p>
                     </div>
                     <button type="submit" class="go">預ける</button>
                 </fieldset>

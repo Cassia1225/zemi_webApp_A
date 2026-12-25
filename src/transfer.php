@@ -41,6 +41,7 @@ function transfer_quota(string $name, int $default): int
 
 function transfer_cleanup(PDO $pdo): void
 {
+    transfer_cleanup_local_files();
     foreach (['transfer_shares', 'transfer_items'] as $table) {
         // 上限と SKIP LOCKED で、別リクエストが使っている行を掃除のために待たない。
         $pdo->exec(
@@ -109,7 +110,7 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
     }
     if ($kind === 'file' && $hasFile && ($body === null || $body === '')) {
         [$path, $name, $mime, $bytes] = transfer_validate_upload($upload);
-        $r2Key = 'items/' . bin2hex(random_bytes(16));
+        $r2Key = transfer_new_key();
         $body = null;
     } elseif ($kind === 'text' && !$hasFile && is_string($body)) {
         if (
@@ -147,10 +148,10 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
         }
 
         if ($r2Key !== null) {
-            transfer_r2('putObject', $r2Key, ['SourceFile' => $path, 'ContentType' => $mime]);
+            transfer_store_file($r2Key, $path, $mime);
         }
 
-        // ファイルがまだ存在しない状態を利用者から見えないよう、S3 の成功後に登録する。
+        // ファイルがまだ存在しない状態を利用者から見えないよう、保存の成功後に登録する。
         $stmt = $pdo->prepare(
             "INSERT INTO transfer_items
              (owner_id, kind, text_body, file_name, mime_type, size_bytes, r2_key, created_at, expires_at)
@@ -165,7 +166,7 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        // COMMIT の結果が不明な場合も、保存済みのファイルを消さない。孤立物は R2 のルールで消える。
+        // COMMIT の結果が不明な場合も、保存済みのファイルを消さない。孤立物は8日で消える。
         throw $error;
     }
 }
@@ -185,10 +186,10 @@ function transfer_delete(PDO $pdo, int $ownerId, int $id): void
     }
     if ($item['r2_key'] !== null) {
         try {
-            transfer_r2('deleteObject', $item['r2_key']);
+            transfer_remove_file($item['r2_key']);
         } catch (TransferProblem) {
             // DB はすでに削除済み。再公開せず、実物はライフサイクルで削除する。
-            error_log('Transfer: R2 cleanup deferred after deleting item ' . $id);
+            error_log('Transfer: file cleanup deferred after deleting item ' . $id);
         }
     }
 }

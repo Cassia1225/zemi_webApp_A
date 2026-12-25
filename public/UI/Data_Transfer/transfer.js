@@ -217,18 +217,56 @@ if (saveForm) {
     empty.hidden = entries.length > 0;
   }
 
+  async function send(payload) {
+    await apiFetch('items.php', { method: 'POST', body: payload, csrfToken: csrf });
+  }
+
+  // サーバーは1回に1つ受け取るので、選んだファイルを順番に送る。
+  // 途中で失敗しても残りを送り、預けられなかったものは名前と理由を出す。
+  async function saveFiles(payload, files) {
+    const failures = [];
+    for (const [index, item] of files.entries()) {
+      if (files.length > 1) notify(`${files.length}件中${index + 1}件目を預けています…`);
+      try {
+        if (item.size > 20 * 1024 * 1024) throw new Error('ファイルは20MiBまで保存できます。');
+        payload.set('file', item);
+        await send(payload);
+      } catch (error) {
+        failures.push({ name: item.name, message: error.message });
+      }
+    }
+    const saved = files.length - failures.length;
+    // 全部失敗したときは、選んだファイルを残してやり直せるようにする。
+    if (saved > 0) {
+      saveForm.reset();
+      saveForm.elements.kind.value = 'file';
+      updateKind();
+      await loadBox();
+    }
+    if (failures.length === 0) {
+      notify(files.length > 1 ? `${files.length}件を預けました。` : '預けました。');
+    } else if (files.length === 1) {
+      notify(failures[0].message);
+    } else {
+      const list = failures.map((failure) => `${failure.name}：${failure.message}`).join('\n');
+      notify(`${files.length}件中${saved}件を預けました。預けられなかったファイル：\n${list}`);
+    }
+  }
+
   saveForm.addEventListener('change', updateKind);
   saveForm.addEventListener('submit', (event) => {
     event.preventDefault();
     if (saveFields.disabled) return;
     // 無効化した入力欄は送信されないため、先にフォームの内容を取り出す。
     const payload = new FormData(saveForm);
+    const files = file.disabled ? [] : [...file.files];
     saveFields.disabled = true;
     run(saveForm.querySelector('button[type="submit"]'), async () => {
-      if (file.files[0]?.size > 20 * 1024 * 1024 && !file.disabled) {
-        throw new Error('ファイルは20MiBまで保存できます。');
+      if (files.length > 0) {
+        await saveFiles(payload, files);
+        return;
       }
-      await apiFetch('items.php', { method: 'POST', body: payload, csrfToken: csrf });
+      await send(payload);
       saveForm.reset();
       updateKind();
       await loadBox();
