@@ -29,7 +29,7 @@ endif;
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>学生サポートアプリ</title>
-<link rel="stylesheet" href="./../../css/Home.css?v=2">
+<link rel="stylesheet" href="./../../css/Home.css?v=3">
 <script src="/js/api.js?v=3" defer></script>
 <script src="./Home.js?v=4" defer></script>
 </head>

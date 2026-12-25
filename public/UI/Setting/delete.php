@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $errors[] = $problem;
 }
 
-page_header('アカウントを削除', '/css/Setting.css?v=4');
+page_header('アカウントを削除', '/css/Setting.css?v=5');
 show_errors($errors);
 ?>
 <script src="/js/api.js?v=5" data-screen="settings"></script>

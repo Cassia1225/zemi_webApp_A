@@ -1,5 +1,5 @@
 @charset "UTF-8";
-@import url("./theme.css?v=1");
+@import url("./theme.css?v=2");
 
 
 /* 全体設定（目に優しい白基調・柔らかいフォント・中央寄せ） */
@@ -267,7 +267,7 @@ textarea { font-family: inherit; }
     border-radius: 50%;
     background:
         radial-gradient(closest-side, #FFF 88%, transparent 89%),
-        conic-gradient(#1E5F74, #2F8791 calc(var(--left) * 1turn), #DCE5E7 0);
+        conic-gradient(var(--ring), var(--ring-end) calc(var(--left) * 1turn), #DFE6EF 0);
 }
 @media (max-width: 600px) {
     #timer-display { width: 170px; margin-block: 8px 14px; font-size: 2.6rem; }

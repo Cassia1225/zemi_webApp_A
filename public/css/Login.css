@@ -1,5 +1,5 @@
 /* ログイン・新規登録・パスワード再設定の画面。設定の画面も読み込み、Setting.css で上書きする */
-@import url("./theme.css?v=1");
+@import url("./theme.css?v=2");
 
 * {
     box-sizing: border-box;
