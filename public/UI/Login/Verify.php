@@ -13,22 +13,22 @@ $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
-    $pending = find_valid_token('email_verification_tokens', $token);
+    $pending = find_valid_token(TokenType::EmailVerification, $token);
 
     if ($pending !== null && password_verify(post_string('password'), $pending['pending_password_hash'] ?? '')) {
-        $pdo = db();
-        $pdo->beginTransaction();
-        $row = consume_token('email_verification_tokens', $token);
-        if ($row !== null) {
-            $pdo->prepare(
-                'UPDATE users SET email_verified_at = now(), password_hash = ?
-                 WHERE id = ? AND email_verified_at IS NULL'
-            )->execute([$row['pending_password_hash'], $row['user_id']]);
-            // 同じアカウントに残っている他の確認リンクは使えなくする
-            $pdo->prepare('UPDATE email_verification_tokens SET used_at = now() WHERE user_id = ? AND used_at IS NULL')
-                ->execute([$row['user_id']]);
-        }
-        $pdo->commit();
+        $row = db_transaction(function (PDO $pdo) use ($token): ?array {
+            $row = consume_token(TokenType::EmailVerification, $token);
+            if ($row !== null) {
+                $pdo->prepare(
+                    'UPDATE users SET email_verified_at = now(), password_hash = ?
+                     WHERE id = ? AND email_verified_at IS NULL'
+                )->execute([$row['pending_password_hash'], $row['user_id']]);
+                // 同じアカウントに残っている他の確認リンクは使えなくする
+                $pdo->prepare('UPDATE email_verification_tokens SET used_at = now() WHERE user_id = ? AND used_at IS NULL')
+                    ->execute([$row['user_id']]);
+            }
+            return $row;
+        });
 
         if ($row !== null) {
             unset($_SESSION['pending_email'], $_SESSION['pending_password_hash']);
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 page_header('メールアドレスの確認');
-if (find_valid_token('email_verification_tokens', $token) !== null) {
+if (find_valid_token(TokenType::EmailVerification, $token) !== null) {
     show_errors($errors);
     ?>
     <form method="post">
