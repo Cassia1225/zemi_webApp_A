@@ -92,7 +92,7 @@ iframe { flex: 1; min-width: 0; border: 0; border-radius: 28px; background: #FFF
 .items { grid-area: items; align-self: start; }
 .timer, .items, #classes:not(:empty), .guide { border-radius: 28px; background: rgb(255 255 255 / .9); }
 
-/* 影は、押せるもの（ボタンとメニュー）だけに付ける。赤いボタンは画面に1つだけ */
+/* 影は、押せるもの（ボタンとメニュー）だけに付ける。濃い桃色のボタンは画面に1つだけ */
 #home .buttons button, .guide button, .retry {
   min-height: 48px;
   padding: 0 20px;
