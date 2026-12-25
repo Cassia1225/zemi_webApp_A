@@ -1,3 +1,5 @@
+@import url("./theme.css?v=2");
+
 /* timetable.html 専用スタイル(body.timetable 配下のみに適用) */
 
 /* 共通・ヘッダー・ボタン */
@@ -8,10 +10,9 @@
 
 body.timetable {
   margin: 0;
-  /* Google Fonts は使わず、PC に入っている文字を使う(Windows: 游ゴシック・メイリオ、Mac: ヒラギノ) */
-  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', 'Noto Sans JP', sans-serif;
-  background: #FAF7EF;
-  color: #2E2C27;
+  font-family: var(--font);
+  background: #fff;
+  color: var(--ink);
   padding: clamp(8px, 2.5vh, 24px) clamp(8px, 2.5vw, 20px);
   height: 100vh;
   height: 100dvh;
@@ -48,9 +49,7 @@ body.timetable {
 .timetable h2,
 .timetable .day-head,
 .timetable .view-course-name {
-  /* 見出しは明朝体(Windows: 游明朝、Mac: ヒラギノ明朝) */
-  font-family: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', 'MS PMincho', serif;
-  color: #24344D;
+  color: var(--link);
 }
 
 .timetable h1 {
@@ -80,8 +79,8 @@ body.timetable {
 
 .timetable .btn-mode-select {
   background: #fff;
-  color: #24344D;
-  border: 1px solid #24344D;
+  color: var(--link);
+  border: 1px solid var(--link);
   border-radius: 6px;
   font-weight: 500;
   cursor: pointer;
@@ -93,7 +92,7 @@ body.timetable {
 }
 
 .timetable .btn-mode-select:hover {
-  background: #EFEADD;
+  background: var(--link-soft);
 }
 
 /* 狭い画面や長い年度名でも、右上の「送信/受信」「モード」が画面の外に出ないようにする */
@@ -126,7 +125,7 @@ body.timetable {
   max-height: 60vh;
   overflow-y: auto;
   background: #fff;
-  border: 1px solid #24344D;
+  border: 1px solid var(--link);
   border-radius: 6px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
 }
@@ -142,13 +141,13 @@ body.timetable {
   gap: 8px;
   padding: 10px 12px;
   font-size: 14px;
-  color: #24344D;
+  color: var(--link);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
 .timetable .year-item:hover {
-  background: #EFEADD;
+  background: var(--link-soft);
 }
 
 .timetable .year-item.on {
@@ -159,7 +158,7 @@ body.timetable {
 .timetable .year-handle {
   flex: 0 0 20px;
   text-align: center;
-  color: #8A8676;
+  color: var(--sub);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -180,7 +179,7 @@ body.timetable {
 .timetable .year-item.dragging {
   position: relative;
   z-index: 2;
-  background: #EFEADD;
+  background: var(--link-soft);
   box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
   cursor: grabbing;
 }
@@ -191,14 +190,14 @@ body.timetable {
   border: none;
   border-radius: 4px;
   background: none;
-  color: #8A8676;
+  color: var(--sub);
   font-size: 15px;
   cursor: pointer;
 }
 
 .timetable .year-edit:hover {
-  background: #d8d3c4;
-  color: #24344D;
+  background: var(--line);
+  color: var(--link);
 }
 
 
@@ -231,8 +230,8 @@ body.timetable {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #24344D;
-  color: #FAF7EF;
+  background: var(--link);
+  color: #fff;
   font-size: clamp(14px, 3vh, 20px);
   font-weight: 700;
   line-height: 1;
@@ -255,7 +254,7 @@ body.timetable {
 }
 
 .timetable .grid {
-  border: 1px solid #24344D;
+  border: 1px solid var(--link);
   border-radius: 4px;
   background: #fff;
   display: grid;
@@ -267,16 +266,16 @@ body.timetable {
 
 .timetable .corner,
 .timetable .day-head {
-  background: #EFEADD;
-  border-bottom: 1px solid #24344D;
+  background: var(--link-soft);
+  border-bottom: 1px solid var(--link);
 }
 
 .timetable .corner {
-  border-right: 1px solid #24344D;
+  border-right: 1px solid var(--link);
 }
 
 .timetable .day-head {
-  border-right: 1px solid #d8d3c4;
+  border-right: 1px solid var(--line);
   text-align: center;
   padding: 10px 4px;
   font-size: 17px;
@@ -285,28 +284,28 @@ body.timetable {
 
 .timetable .day-head:last-child,
 .timetable .cell:nth-child(7n) {
-  border-right: 1px solid #24344D;
+  border-right: 1px solid var(--link);
 }
 
 .timetable .day-head.today {
-  background: #24344D;
-  color: #FAF7EF;
+  background: var(--link);
+  color: #fff;
 }
 
 .timetable .period-cell {
-  border-bottom: 1px solid #d8d3c4;
-  border-right: 1px solid #24344D;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--link);
   padding: clamp(2px, .8vh, 10px) clamp(2px, .8vw, 8px);
   font-size: 12px;
-  color: #5C594E;
-  background: #F5F1E6;
+  color: var(--sub);
+  background: #fff;
   overflow: hidden;
 }
 
 .timetable .p-label {
   font-weight: 700;
   font-size: clamp(9px, min(1.8vw, 2vh), 13px);
-  color: #24344D;
+  color: var(--link);
 }
 
 .timetable .p-time {
@@ -316,18 +315,18 @@ body.timetable {
 }
 
 .timetable .row-even {
-  background: #F5F1E6;
+  background: #fff;
 }
 
 .timetable .row-odd {
-  background: #EDE8DA;
+  background: #F5F8F8;
 }
 
 /* コマ:3行表示(1〜2行目=講義名、3行目=場所) */
 
 .timetable .cell {
-  border-bottom: 1px solid #d8d3c4;
-  border-right: 1px solid #d8d3c4;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
   min-height: 0;
   padding: clamp(2px, .8vh, 8px) clamp(2px, .6vw, 8px);
   cursor: pointer;
@@ -349,7 +348,9 @@ body.timetable {
   font-weight: 700;
   line-height: 1.2;
   min-height: 2.4em; /* 1.2 × 2行 */
-  word-break: break-word;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -446,7 +447,7 @@ body.timetable.delete-mode .delete-btn {
 .timetable .modal {
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: #FAF7EF;
+  background: #fff;
   border-radius: 8px;
   padding: 24px;
   width: 400px;
@@ -482,12 +483,12 @@ body.timetable.delete-mode .delete-btn {
   flex: 0 0 60px;
   font-size: 14px;
   font-weight: 700;
-  color: #8A8676;
+  color: var(--sub);
 }
 
 .timetable .field {
   font-size: 12px;
-  color: #5C594E;
+  color: var(--sub);
   display: block;
   margin-bottom: 12px;
 }
@@ -499,7 +500,7 @@ body.timetable.delete-mode .delete-btn {
   margin-top: 4px;
   padding: 9px 10px;
   border-radius: 6px;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   font-size: 14px;
   background: #fff;
 }
@@ -512,7 +513,7 @@ body.timetable.delete-mode .delete-btn {
 
 /* 同名の講義にも変更が反映されることの注意書き */
 .timetable .sync-note {
-  color: #5C594E;
+  color: var(--sub);
   font-size: 12px;
   line-height: 1.5;
   margin-top: 4px;
@@ -547,16 +548,16 @@ body.timetable.delete-mode .delete-btn {
   flex: 0 0 30px;
   height: 30px;
   border-radius: 6px;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   background: #fff;
-  color: #8A8676;
+  color: var(--sub);
   cursor: pointer;
 }
 
 .timetable .btn-link {
   background: none;
   border: none;
-  color: #24344D;
+  color: var(--link);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -574,7 +575,7 @@ body.timetable.delete-mode .delete-btn {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   cursor: pointer;
 }
 
@@ -586,7 +587,7 @@ body.timetable.delete-mode .delete-btn {
   justify-content: center;
   overflow: hidden;
   border-style: dashed;
-  color: #8A8676;
+  color: var(--sub);
   font-size: 16px;
   line-height: 1;
 }
@@ -604,7 +605,7 @@ body.timetable.delete-mode .delete-btn {
 }
 
 .timetable .swatch.selected {
-  border: 2px solid #24344D;
+  border: 2px solid var(--link);
 }
 
 .timetable .modal-actions {
@@ -623,8 +624,8 @@ body.timetable.delete-mode .delete-btn {
 
 .timetable .btn-ghost {
   background: none;
-  border: 1px solid #cfc9b8;
-  color: #5C594E;
+  border: 1px solid #C3CDD0;
+  color: var(--sub);
 }
 
 .timetable .btn-danger {
@@ -634,9 +635,9 @@ body.timetable.delete-mode .delete-btn {
 }
 
 .timetable .btn-primary {
-  background: #24344D;
+  background: var(--link);
   border: none;
-  color: #FAF7EF;
+  color: #fff;
   font-weight: 500;
   padding: 9px 16px;
 }
@@ -678,7 +679,7 @@ body.timetable.delete-mode .delete-btn {
 .timetable .receive-item {
   padding: 12px 16px;
   background: #fff;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   border-radius: 6px;
   display: flex;
   justify-content: space-between;
@@ -688,17 +689,17 @@ body.timetable.delete-mode .delete-btn {
 }
 
 .timetable .receive-item:hover {
-  background: #EFEADD;
+  background: var(--link-soft);
 }
 
 .timetable .receive-sender {
   font-weight: 700;
-  color: #24344D;
+  color: var(--link);
 }
 
 .timetable .receive-date {
   font-size: 12px;
-  color: #8A8676;
+  color: var(--sub);
 }
 
 /* 受信・送信済みの一覧:右側に日付と、削除(取り消し)ボタン */
@@ -740,8 +741,8 @@ body.timetable.delete-mode .delete-btn {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #24344D;
-  color: #FAF7EF;
+  background: var(--link);
+  color: #fff;
   font-size: 13px;
   cursor: pointer;
 }
@@ -755,7 +756,7 @@ body.timetable.delete-mode .delete-btn {
   min-width: 3.2em;
   text-align: center;
   font-weight: 700;
-  color: #24344D;
+  color: var(--link);
 }
 
 .timetable .share-nav-gap {
@@ -765,7 +766,7 @@ body.timetable.delete-mode .delete-btn {
 .timetable .share-hint {
   margin: 10px 0 0;
   font-size: 12px;
-  color: #8A8676;
+  color: var(--sub);
 }
 
 /* 受信時の時間割プレビュー用グリッド */
@@ -773,7 +774,7 @@ body.timetable.delete-mode .delete-btn {
   width: 100%;
   max-height: 360px;
   overflow: auto;
-  border: 1px solid #24344D;
+  border: 1px solid var(--link);
   border-radius: 4px;
   background: #fff;
 }
@@ -783,18 +784,18 @@ body.timetable.delete-mode .delete-btn {
   grid-template-columns: 50px repeat(6, minmax(70px, 1fr));
   grid-auto-rows: minmax(46px, auto);
   gap: 1px;
-  background: #d8d3c4;
+  background: var(--line);
   font-size: 11px;
   min-width: 480px;
 }
 
 .timetable .preview-grid .corner {
-  background: #24344D;
+  background: var(--link);
 }
 
 .timetable .p-day-head {
-  background: #24344D;
-  color: #FAF7EF;
+  background: var(--link);
+  color: #fff;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -802,12 +803,12 @@ body.timetable.delete-mode .delete-btn {
 }
 
 .timetable .p-period-cell {
-  background: #F5F1E6;
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  color: #24344D;
+  color: var(--link);
 }
 
 .timetable .p-cell {
@@ -843,12 +844,12 @@ body.timetable.delete-mode .delete-btn {
 .timetable .p-cell .c-name {
   font-weight: 700;
   line-height: 1.2;
-  color: #2E2C27;
+  color: var(--ink);
 }
 
 .timetable .p-cell .c-room {
   font-size: 10px;
-  color: #5C594E;
+  color: var(--sub);
   margin-top: 2px;
 }
 
@@ -869,18 +870,18 @@ body.timetable.delete-mode .delete-btn {
   padding: 6px 0;
   text-align: center;
   border-radius: 999px;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   background: #fff;
-  color: #5C594E;
+  color: var(--sub);
   font-size: 13px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
 .timetable .chip.on {
-  background: #24344D;
-  border-color: #24344D;
-  color: #FAF7EF;
+  background: var(--link);
+  border-color: var(--link);
+  color: #fff;
 }
 
 /* 送信/受信のタブ */
@@ -893,18 +894,18 @@ body.timetable.delete-mode .delete-btn {
 .timetable .tab-btn {
   flex: 1;
   padding: 10px 4px;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   border-radius: 6px;
   background: none;
-  color: #5C594E;
+  color: var(--sub);
   font-size: 14px;
   cursor: pointer;
 }
 
 .timetable .tab-btn.on {
-  background: #24344D;
-  border-color: #24344D;
-  color: #FAF7EF;
+  background: var(--link);
+  border-color: var(--link);
+  color: #fff;
   font-weight: 700;
 }
 
@@ -919,7 +920,7 @@ body.timetable.delete-mode .delete-btn {
   flex: 1;
   font: 700 20px/1 ui-monospace, Menlo, monospace;
   letter-spacing: .08em;
-  color: #24344D;
+  color: var(--link);
 }
 
 /* ユーザ一覧ボタン・選んだ送信先 */
@@ -935,8 +936,8 @@ body.timetable.delete-mode .delete-btn {
   gap: 4px;
   padding: 4px 4px 4px 12px;
   border-radius: 999px;
-  background: #EFEADD;
-  color: #24344D;
+  background: var(--link-soft);
+  color: var(--link);
   font-size: 13px;
   font-weight: 700;
 }
@@ -948,7 +949,7 @@ body.timetable.delete-mode .delete-btn {
   border: none;
   border-radius: 50%;
   background: none;
-  color: #8A8676;
+  color: var(--sub);
   font-size: 14px;
   cursor: pointer;
 }
@@ -961,7 +962,7 @@ body.timetable.delete-mode .delete-btn {
   padding: 10px 12px;
   margin-bottom: 6px;
   background: #fff;
-  border: 1px solid #cfc9b8;
+  border: 1px solid #C3CDD0;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -991,7 +992,7 @@ body.timetable.delete-mode .delete-btn {
   flex: 0 0 7.5em;
   font-size: 13px;
   font-weight: 700;
-  color: #24344D;
+  color: var(--link);
 }
 
 .timetable .send-pick-row .chips {
@@ -1013,11 +1014,55 @@ body.timetable.delete-mode .delete-btn {
 }
 
 .timetable .share-empty {
-  color: #8A8676;
+  color: var(--sub);
   font-size: 13px;
   margin: 8px 0;
 }
 
 .timetable .share-empty.error {
   color: #B23A3A;
+}
+
+/* ボタンと角丸を、ほかの画面とそろえる（色と影は theme.css） */
+.timetable .header-actions .btn { background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); height: clamp(34px, 6.5vh, 44px); padding-block: 0; }
+.timetable .btn-primary { background: var(--go-bg); box-shadow: var(--go-shadow); font-weight: 700; }
+.timetable .btn-primary:hover { background: var(--go-dark); }
+.timetable .btn-ghost,
+.timetable .btn-mode-select,
+.timetable .contact-btn { border-color: transparent; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-weight: 700; }
+.timetable .btn,
+.timetable .btn-mode-select,
+.timetable .tab-btn,
+.timetable .btn-mini,
+.timetable .field select,
+.timetable .field input,
+.timetable .removeSlotBtn { border-radius: 12px; }
+.timetable .nav-arrow,
+.timetable .nav-pill { box-shadow: var(--link-shadow); }
+.timetable .grid,
+.timetable .preview-grid-wrapper { overflow: hidden; border-color: #C3CDD0; border-radius: 16px; }
+.timetable .preview-grid-wrapper { overflow: auto; }
+.timetable .corner,
+.timetable .day-head,
+.timetable .period-cell,
+.timetable .cell:nth-child(7n) { border-color: var(--line); }
+.timetable .day-head.today { background: var(--link); color: #fff; }
+.timetable .modal { border-radius: 24px; }
+.timetable .year-menu { border-color: transparent; border-radius: 16px; }
+.timetable .receive-item { border-color: var(--line); border-radius: 14px; }
+.timetable :is(button, select, input, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* スマホ：3日分と次の日の端を見せて、横に動かせると分かるようにする。時限の列は左に残す */
+@media (max-width: 600px) {
+  .timetable .grid-stage { flex-wrap: wrap; align-content: flex-start; max-height: none; }
+  .timetable .grid-scroll { order: 1; flex: 1 0 100%; height: calc(100% - 50px); overflow-x: auto; border: 1px solid #C3CDD0; border-radius: 16px; }
+  .timetable .grid { flex: none; width: calc(60px + (100% - 60px) * 6 / 3.4); min-height: 460px; border: 0; border-radius: 0; overflow: visible; grid-template-columns: 60px repeat(6, minmax(0, 1fr)); }
+  .timetable .corner, .timetable .period-cell { position: sticky; left: 0; z-index: 1; }
+  .timetable .cell .c-name { font-size: 12px; -webkit-line-clamp: 3; }
+  .timetable .p-label { font-size: 14px; }
+  .timetable .p-time { white-space: normal; font-size: 11px; }
+  .timetable .nav-arrow { width: auto; height: 44px; padding: 0 16px; border-radius: 14px; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-size: 14px; }
+  .timetable #prevBtn::after { content: " 前のQ"; white-space: pre; }
+  .timetable #nextBtn::before { content: "次のQ "; white-space: pre; }
+  .timetable #nextBtn { margin-left: auto; }
 }

@@ -1,0 +1,34 @@
+/* 全画面で使う書体・色・ボタンの影。各画面の CSS の先頭で読み込む。
+   色を変えるときはここを直し、読み込む側の ?v= を上げる */
+@import url("../fonts/zen-kaku-gothic-new/font.css?v=1");
+
+:root {
+    color-scheme: light;
+    --font: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+
+    --ink: #1D2636;         /* 本文・見出し */
+    --sub: #56607A;         /* 説明 */
+    --line: #E1E4EC;        /* 区切り線 */
+    --edge: #7B849A;        /* 入力欄の枠 */
+    --link: #1F5C99;        /* リンク・選んだ項目・表の見出し */
+    --link-soft: #E4F1FB;
+    --go-dark: #8F1F45;
+    --danger-soft: #FCE8EE;
+    --focus: #1A73D9;
+
+    /* 濃い桃色：保存・スタートなど、その画面で主になるボタン。白：それ以外のボタン */
+    --go-bg: linear-gradient(180deg, #CF3D68, #B62B55);
+    --go-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(0 0 0 / .18), 0 6px 14px rgb(190 50 95 / .28);
+    --soft-bg: linear-gradient(180deg, #FFF, #F0F3F8);
+    --soft-shadow: inset 0 1px 0 #FFF, 0 0 0 1px rgb(35 50 80 / .12), 0 4px 10px rgb(35 50 80 / .13);
+    --link-bg: linear-gradient(180deg, #2B6CAE, #1D5590);
+    --link-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 5px 12px rgb(30 80 140 / .28);
+
+    /* Home とログインの背景 */
+    --mesh: linear-gradient(118deg, #8ED0F3 0%, #D3EDFB 34%, #FFF6F8 56%, #FFB5C9 100%);
+    --next-bg: #C9E8FA;     /* 次の授業の板 */
+    --next-ink: var(--ink);
+    --ring: #1F5C99;        /* タイマーの円 */
+    --ring-end: #3F86CC;
+    --soon: #FFD5DF;        /* 残り1日 */
+}

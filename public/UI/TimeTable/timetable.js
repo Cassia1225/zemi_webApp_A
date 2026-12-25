@@ -231,6 +231,13 @@ function renderGrid() {
       <div class="p-time">${p.time}</div>
     </div>${DAYS.map(day => renderCell(day, p.id, zebra(r))).join('')}`).join('');
   $('gridScroll').innerHTML = `<div class="grid" id="grid"><div class="corner"></div>${head}${rows}</div>`;
+  // スマホで表が横に長いときは、最初に今日の列を見せる
+  const box = $('gridScroll');
+  const todayHead = box.querySelector('.day-head.today');
+  if (todayHead && !box.dataset.shown && box.scrollWidth > box.clientWidth) {
+    box.dataset.shown = '1';
+    box.scrollLeft = todayHead.offsetLeft - box.querySelector('.corner').offsetWidth;
+  }
 }
 /** 1コマ(講義があれば色と名前・場所を表示) */
 function renderCell(day, periodId, zebraClass) {
@@ -293,6 +300,7 @@ $('gridScroll').addEventListener('touchstart', e => {
 }, { passive: true });
 $('gridScroll').addEventListener('touchend', e => {
   if (!savedState || busy) return;
+  if (e.currentTarget.scrollWidth > e.currentTarget.clientWidth) return; // 横に動かして見る表では、Q を切り替えない
   const dx = e.changedTouches[0].clientX - swipeX;
   const dy = e.changedTouches[0].clientY - swipeY;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);

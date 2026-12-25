@@ -1,0 +1,71 @@
+@import url("./theme.css?v=2");
+
+/* 設定とデータ転送の2画面で使う、文字・ボタン・入力欄。ほかの画面では読み込まない。
+   写真：https://unsplash.com/photos/assorted-color-lockers-VLaKsTkmVhk（Unsplash ライセンス） */
+
+:root { --photo: url("/images/lockers.jpg"); }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+    margin: 0;
+    padding: 0;
+    background: #FFF;
+    color: var(--ink);
+    font: 16px/1.65 var(--font);
+}
+
+h1, h2 { margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(28px, 3.4vw, 36px); font-weight: 700; }
+h2 { font-size: 20px; font-weight: 700; }
+a { color: var(--link); text-underline-offset: 4px; }
+
+.hint {
+    margin: 0;
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* 入力欄。高さ 48px、文字 16px（iPhone で押したときに拡大されない大きさ） */
+input:not([type="radio"], [type="hidden"]), select, textarea {
+    width: 100%;
+    min-height: 50px;
+    padding: 10px 12px;
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: #FFF;
+    color: var(--ink);
+    font: inherit;
+}
+textarea { display: block; }
+
+/* 赤は保存・預けるなど。白（secondary）と文字だけ（plain）は、それ以外の操作 */
+button {
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--go-bg);
+    box-shadow: var(--go-shadow);
+    color: #FFF;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+button:hover { background: var(--go-dark); }
+button:disabled { opacity: .55; cursor: wait; }
+button.secondary { background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); }
+button.secondary:hover { background: var(--link-soft); }
+button.plain { padding-inline: 8px; background: none; box-shadow: none; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+button.plain:hover { background: var(--link-soft); }
+button.danger { padding-inline: 8px; background: none; box-shadow: none; color: var(--sub); font-weight: 400; }
+button.danger:hover { background: var(--danger-soft); color: var(--go-dark); }
+
+:is(a, button, input, select, textarea, summary):focus-visible,
+label:has(> input[type="radio"]:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}

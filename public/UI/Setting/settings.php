@@ -71,94 +71,117 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_header('設定', '/css/Setting.css');
-show_errors($errors);
+/** 失敗したときのエラーを、送った設定の行の中に出す */
+$showErrorsFor = static function (string $action) use ($errors): void {
+    if (post_string('action') === $action) {
+        show_errors($errors);
+    }
+};
+
+page_header('設定', '/css/Setting.css?v=5');
+if (!in_array(post_string('action'), ['name', 'term', 'pomodoro', 'password'], true)) {
+    show_errors($errors);
+}
 ?>
 <script src="/js/api.js?v=5" data-screen="settings"></script>
-<form method="post">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="name">
-    <label for="display_name">表示名（20文字まで。時間割を送った相手に見えます）</label>
-    <input type="text" id="display_name" name="display_name" value="<?= h($displayName) ?>" maxlength="20" autocomplete="nickname" required>
-    <button type="submit">表示名を保存</button>
-</form>
+<script src="./settings.js?v=2" defer></script>
 
-<section>
-    <h2>今の年度とクォーター</h2>
-    <?php if ($years === []): ?>
-        <p class="hint">時間割に講義を登録すると、ここで選べます。</p>
-    <?php else: ?>
-        <p class="hint">時間割を開いたときに、最初に出す場所です。</p>
+<p class="me"><?= h($user['display_name']) ?></p>
+<div class="ids">
+    <p>シェアID <strong id="share-id"><?= h($user['public_share_id']) ?></strong>
+        <button type="button" class="plain" id="copy-share-id">コピー</button>
+        <span class="hint" id="copy-result" role="status"></span></p>
+    <p><?= h($user['email']) ?></p>
+</div>
+<p class="hint">シェアIDは、時間割を送ってもらう相手に伝えます。</p>
+
+<div class="groups">
+    <section>
+        <h2><label for="display_name">表示名</label></h2>
+        <p class="hint" id="name-hint">20文字まで。時間割を送った相手に見えます。</p>
         <form method="post">
+            <?php $showErrorsFor('name'); ?>
             <?= csrf_field() ?>
-            <input type="hidden" name="action" value="term">
-            <label for="year">年度</label>
-            <select id="year" name="year" required>
-                <?php if ($current === null): ?>
-                    <option value="">選んでください</option>
-                <?php endif; ?>
-                <?php foreach ($years as ['year' => $year, 'name' => $name]): ?>
-                    <option value="<?= $year ?>" <?= $year === ($current['year'] ?? null) ? 'selected' : '' ?>><?= h($name !== '' ? $name : $year . '年度') ?></option>
-                <?php endforeach; ?>
-            </select>
-            <label for="quarter">クォーター</label>
-            <select id="quarter" name="quarter" required>
-                <?php if ($current === null): ?>
-                    <option value="">選んでください</option>
-                <?php endif; ?>
-                <?php foreach ([1, 2, 3, 4] as $quarter): ?>
-                    <option value="<?= $quarter ?>" <?= $quarter === ($current['quarter'] ?? null) ? 'selected' : '' ?>><?= $quarter ?>Q</option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit">年度とクォーターを保存</button>
+            <input type="hidden" name="action" value="name">
+            <input type="text" id="display_name" name="display_name" value="<?= h($displayName) ?>" maxlength="20" autocomplete="nickname" aria-describedby="name-hint" required>
+            <button type="submit">名前を保存</button>
         </form>
-    <?php endif; ?>
-</section>
+    </section>
+    <section>
+        <h2>ポモドーロの始め方</h2>
+        <p class="hint">作業と休憩が切り替わるときの動きです。</p>
+        <form method="post">
+            <?php $showErrorsFor('pomodoro'); ?>
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="pomodoro">
+            <fieldset class="choices" aria-label="ポモドーロの始め方">
+                <label><input type="radio" name="start" value="manual" <?= $user['pomodoro_auto_start'] ? '' : 'checked' ?>>ボタンを押して始める</label>
+                <label><input type="radio" name="start" value="auto" <?= $user['pomodoro_auto_start'] ? 'checked' : '' ?>>続けて自動で始まる</label>
+            </fieldset>
+            <button type="submit">始め方を保存</button>
+        </form>
+    </section>
+    <section>
+        <h2>今の年度とクォーター</h2>
+        <p class="hint">時間割を開いたときに、最初に出す場所です。</p>
+        <?php if ($years === []): ?>
+            <p class="hint">時間割に講義を登録すると、ここで選べます。</p>
+        <?php else: ?>
+            <form method="post">
+                <?php $showErrorsFor('term'); ?>
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="term">
+                <select name="year" aria-label="年度" required>
+                    <?php if ($current === null): ?>
+                        <option value="">年度を選んでください</option>
+                    <?php endif; ?>
+                    <?php foreach ($years as ['year' => $year, 'name' => $name]): ?>
+                        <option value="<?= $year ?>" <?= $year === ($current['year'] ?? null) ? 'selected' : '' ?>><?= h($name !== '' ? $name : $year . '年度') ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <fieldset class="quarters" aria-label="クォーター">
+                    <?php foreach ([1, 2, 3, 4] as $quarter): ?>
+                        <label><input type="radio" name="quarter" value="<?= $quarter ?>" <?= $quarter === ($current['quarter'] ?? null) ? 'checked' : '' ?> required><?= $quarter ?>Q</label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <button type="submit">時期を保存</button>
+            </form>
+        <?php endif; ?>
+    </section>
+</div>
 
-<section>
-    <h2>ポモドーロ</h2>
-    <form method="post">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="pomodoro">
-        <label for="start">作業と休憩の、次の区間の始め方</label>
-        <select id="start" name="start">
-            <option value="manual">手動（ボタンを押して始める）</option>
-            <option value="auto" <?= $user['pomodoro_auto_start'] ? 'selected' : '' ?>>自動（続けて始まる）</option>
-        </select>
-        <button type="submit">始め方を保存</button>
-    </form>
-</section>
-
-<section>
-    <h2>パスワードの変更</h2>
-    <p class="hint">変えると、ほかの端末のログインが切れます。</p>
-    <form method="post">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="password">
-        <label for="current_password">今のパスワード</label>
-        <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
-        <label for="password">新しいパスワード（8文字以上）</label>
-        <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
-        <label for="password_confirm">新しいパスワード（確認）</label>
-        <input type="password" id="password_confirm" name="password_confirm" minlength="8" autocomplete="new-password" required>
-        <button type="submit">パスワードを変更</button>
-    </form>
-</section>
-
-<section>
-    <h2>アカウント</h2>
-    <dl class="info">
-        <dt>シェアID（時間割を送ってもらう相手に伝えるID）</dt>
-        <dd><strong><?= h($user['public_share_id']) ?></strong></dd>
-        <dt>メールアドレス</dt>
-        <dd><?= h($user['email']) ?></dd>
-    </dl>
+<div class="account">
+    <details <?= post_string('action') === 'password' ? 'open' : '' ?>>
+        <summary>パスワードを変える</summary>
+        <form method="post">
+            <?php $showErrorsFor('password'); ?>
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="password">
+            <p class="hint">変えると、ほかの端末のログインが切れます。</p>
+            <div class="field">
+                <label for="current_password">今のパスワード</label>
+                <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+                <label for="password">新しいパスワード（8文字以上）</label>
+                <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+            </div>
+            <div class="field">
+                <label for="password_confirm">新しいパスワード（確認）</label>
+                <input type="password" id="password_confirm" name="password_confirm" minlength="8" autocomplete="new-password" required>
+            </div>
+            <div class="inline">
+                <button type="submit">パスワードを保存</button>
+                <button type="button" class="secondary" id="show-passwords" aria-pressed="false">文字を表示</button>
+            </div>
+        </form>
+    </details>
     <!-- iframe の中ではなく、画面全体をログイン画面に戻す -->
     <form action="/UI/Login/Logout.php" method="post" target="_top">
         <?= csrf_field() ?>
-        <button type="submit">ログアウト</button>
+        <button type="submit" class="plain">ログアウト</button>
     </form>
-    <p class="links"><a href="./delete.php">アカウントを削除</a></p>
-</section>
+    <a class="delete-link" href="./delete.php">アカウントを削除</a>
+</div>
 <?php
 page_footer();

@@ -1,3 +1,5 @@
+@import url("./theme.css?v=2");
+
 /* =========================================
    1. 全ミニゲーム共通ベース
    ========================================= */
@@ -6,9 +8,9 @@
 }
 
 body {
-    font-family: sans-serif;
-    background-color: #f7f9fc;
-    color: #333;
+    font-family: var(--font);
+    background-color: #fff;
+    color: var(--ink);
     text-align: center;
     margin: 0;
     padding: 20px;
@@ -27,14 +29,14 @@ body {
 .container--play { max-width: 960px; }
 
 h1 {
-    color: #2b6cb0;
+    color: var(--link);
     margin: 0 0 12px 0;
     font-size: 1.7rem;
 }
 
 .desc-text,
 p.desc {
-    color: #718096;
+    color: var(--sub);
     margin: 0 0 22px 0;
     font-size: 0.95rem;
     line-height: 1.5;
@@ -44,7 +46,7 @@ p.desc {
 .description {
     text-align: left;
     line-height: 1.6;
-    color: #4a5568;
+    color: #3B484D;
     margin-bottom: 25px;
 }
 .description p {
@@ -52,7 +54,7 @@ p.desc {
 }
 
 .diagram-box {
-    background-color: #edf2f7;
+    background-color: #F1F6F7;
     padding: 20px;
     border-radius: 8px;
     margin-bottom: 25px;
@@ -61,7 +63,7 @@ p.desc {
 .diagram-title {
     font-weight: bold;
     margin-bottom: 15px;
-    color: #2d3748;
+    color: var(--ink);
     text-align: center;
 }
 
@@ -81,16 +83,16 @@ p.desc {
     margin-top: 25px;
     margin-bottom: 25px;
     text-align: left;
-    background: #edf2f7;
+    background: #F1F6F7;
     padding: 18px;
     border-radius: 8px;
     min-height: 120px;
 }
 .history-board h3 {
     margin: 0 0 12px 0;
-    color: #4a5568;
+    color: #3B484D;
     font-size: 1rem;
-    border-bottom: 2px solid #cbd5e0;
+    border-bottom: 2px solid #C3CDD0;
     padding-bottom: 5px;
 }
 .history-list {
@@ -103,8 +105,8 @@ p.desc {
 }
 .history-list li {
     padding: 8px 0;
-    border-bottom: 1px dashed #cbd5e0;
-    color: #4a5568;
+    border-bottom: 1px dashed #C3CDD0;
+    color: #3B484D;
     font-size: 0.92rem;
     display: flex;
     justify-content: space-between;
@@ -121,7 +123,7 @@ p.desc {
 .start-btn,
 .submit-btn {
     display: inline-block;
-    background-color: #4299e1;
+    background-color: var(--link);
     color: #fff;
     border: none;
     text-decoration: none;
@@ -141,12 +143,12 @@ p.desc {
 .back-link {
     display: block;
     margin-top: 25px;
-    color: #718096;
+    color: var(--sub);
     text-decoration: none;
     font-size: 0.95rem;
 }
 .back-link:hover {
-    color: #2d3748;
+    color: var(--ink);
     text-decoration: underline;
 }
 
@@ -180,7 +182,7 @@ p.desc {
     justify-content: center;
     align-items: center;
     background-color: #fff;
-    border: 2px solid #cbd5e0;
+    border: 2px solid #C3CDD0;
     border-radius: 6px;
     font-size: 20px;
     font-weight: bold;
@@ -201,15 +203,15 @@ p.desc {
     height: 60px;
     font-size: 28px;
     text-align: center;
-    border: 2px solid #cbd5e0;
+    border: 2px solid #C3CDD0;
     border-radius: 8px;
-    background-color: #edf2f7;
-    color: #2d3748;
+    background-color: #F1F6F7;
+    color: var(--ink);
     outline: none;
     transition: border-color 0.2s;
 }
 .input-group input:focus {
-    border-color: #63b3ed;
+    border-color: var(--link);
     background-color: #fff;
 }
 
@@ -219,13 +221,13 @@ p.desc {
 .key-cap {
     display: inline-block;
     background: #fff;
-    border: 1px solid #cbd5e0;
+    border: 1px solid #C3CDD0;
     border-bottom: 3px solid #a0aec0;
     border-radius: 5px;
     padding: 1px 8px;
     font-size: 0.85rem;
     font-weight: bold;
-    color: #2d3748;
+    color: var(--ink);
     margin: 0 2px;
 }
 
@@ -250,7 +252,7 @@ p.desc {
 }
 .color-box--wait { background-color: #f56565; }
 .color-box--go   { background-color: #48bb78; }
-.arrow { font-size: 1.2rem; font-weight: bold; color: #718096; }
+.arrow { font-size: 1.2rem; font-weight: bold; color: var(--sub); }
 
 .badge--wait { background-color: #f56565; }
 .badge--go   { background-color: #48bb78; }
@@ -273,16 +275,17 @@ p.desc {
     touch-action: manipulation;
     cursor: pointer;
 }
-.signal-box--idle    { background-color: #4299e1; }
+.signal-box--idle    { background-color: var(--link); }
 .signal-box--waiting { background-color: #f56565; }
 .signal-box--ready   { background-color: #48bb78; }
 .signal-box--foul    { background-color: #d69e2e; }
-.signal-box--result  { background-color: #2b6cb0; }
+.signal-box--result  { background-color: var(--link); }
 
 .signal-main {
     font-size: 2rem;
     margin-bottom: 8px;
     word-break: keep-all;
+    overflow-wrap: anywhere;
 }
 .signal-sub {
     font-size: 0.95rem;
@@ -301,7 +304,7 @@ p.desc {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 .result-comment { font-size: 0.95rem; margin-bottom: 10px; }
-.best-score { font-size: 1rem; font-weight: bold; color: #2b6cb0; margin-bottom: 20px; }
+.best-score { font-size: 1rem; font-weight: bold; color: var(--link); margin-bottom: 20px; }
 
 /* ランク基準表 */
 .kijun-section {
@@ -311,7 +314,7 @@ p.desc {
 .kijun-section h2,
 .kijun-section h3 {
     font-size: 1.05rem;
-    color: #2b6cb0;
+    color: var(--link);
     margin: 0 0 10px 0;
     text-align: center;
 }
@@ -319,7 +322,7 @@ p.desc {
 .table-wrap {
     overflow-x: auto;
     border-radius: 8px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--link-soft);
 }
 .kijun-table {
     width: 100%;
@@ -330,12 +333,12 @@ p.desc {
 .kijun-table th,
 .kijun-table td {
     padding: 7px 9px;
-    border-bottom: 1px solid #edf2f7;
+    border-bottom: 1px solid #F1F6F7;
     text-align: left;
 }
 .kijun-table th {
-    background-color: #edf2f7;
-    color: #4a5568;
+    background-color: #F1F6F7;
+    color: #3B484D;
     font-weight: bold;
 }
 .kijun-table tr:last-child td { border-bottom: none; }
@@ -394,7 +397,7 @@ p.desc {
 /* タブレット未満（767px以下）は縦1列に切り替え */
 @media (max-width: 767px) {
     .play-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 24px;
     }
 }
@@ -414,3 +417,11 @@ p.desc {
 @media (min-width: 1025px) {
     .only-pc { display: inline; }
 }
+
+/* ボタンと角丸を、ほかの画面とそろえる（色と影は theme.css） */
+.container { border-radius: 24px; box-shadow: none; }
+.start-btn, .submit-btn { border-radius: 14px; background: var(--go-bg); box-shadow: var(--go-shadow); font-family: inherit; }
+.start-btn:hover, .submit-btn:hover { background: var(--go-dark); }
+.diagram-box, .history-board, .signal-box, .table-wrap { border-radius: 16px; }
+.input-group input { font-family: inherit; border-radius: 14px; }
+:is(a, button, input):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
