@@ -1,0 +1,122 @@
+/* GlassUI の試作（experiment/glass-ui ブランチだけ）。
+   全部の画面で、ほかの CSS の後に読み込む。どの規則も :root を付けて、元の指定より優先させる。
+   やめるときは、このファイルと /js/glass.js、各画面の読み込みの2行を消す。 */
+
+:root {
+    --glass: rgb(255 255 255 / .48);          /* 板の地 */
+    --glass-strong: rgb(255 255 255 / .72);   /* 入力欄や、文字が多い板 */
+    --glass-blur: blur(20px) saturate(1.6);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .6),
+                  0 10px 30px rgb(40 70 110 / .16);
+    /* ガラスは後ろに色がないと分からないので、背景にぼんやりした色の丸を重ねる */
+    --backdrop:
+        radial-gradient(38vmax 38vmax at 12% 88%, rgb(120 220 205 / .75), transparent 70%),
+        radial-gradient(34vmax 34vmax at 78% 8%, rgb(255 150 185 / .7), transparent 70%),
+        radial-gradient(40vmax 40vmax at 92% 92%, rgb(175 160 255 / .65), transparent 70%),
+        radial-gradient(30vmax 30vmax at 30% 6%, rgb(110 190 245 / .75), transparent 70%),
+        linear-gradient(118deg, #BFE4F7 0%, #EAF4FD 45%, #FFD9E3 100%);
+}
+
+:root, :root body { background: var(--backdrop) fixed; }
+:root.framed, :root.framed body { background: transparent; }
+
+/* ---------- ガラスの板 ---------- */
+:root .auth-card,
+:root nav,
+:root .timer, :root .items:not(ul), :root #classes:not(:empty), :root .guide,
+:root.framed body.timetable .wrap,
+:root.framed main:has(#timer-box),
+:root.framed body:has(#breathing-circle) main,
+:root .container,
+:root .card,
+:root .groups > section, :root .account:not(form),
+:root .panel, :root .box {
+    background: var(--glass);
+    border: 0;
+    border-radius: 24px;
+    box-shadow: var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+
+/* ---------- 入力欄・ボタン ---------- */
+:root input:not([type="radio"], [type="checkbox"], [type="color"], [type="range"], [type="file"], [type="hidden"]),
+:root select,
+:root textarea {
+    background-color: var(--glass-strong);
+    border-color: rgb(80 100 130 / .55);
+}
+:root { --soft-bg: linear-gradient(180deg, rgb(255 255 255 / .85), rgb(255 255 255 / .5)); }
+
+/* ---------- Home ---------- */
+:root iframe { background: transparent; }
+:root nav button:hover { background: rgb(255 255 255 / .6); }
+:root nav button.active { background: var(--link-bg); }
+:root #classes li.now { background: rgb(160 215 250 / .55); box-shadow: inset 0 1px 0 rgb(255 255 255 / .8); }
+:root .ring { background: radial-gradient(closest-side, rgb(255 255 255 / .92) 87%, transparent 88%),
+              conic-gradient(var(--ring), var(--ring-end) calc(var(--left) * 1turn), rgb(255 255 255 / .6) 0); }
+
+/* ---------- 時間割：表の中は読みやすさを優先して、濃いめの白にする ---------- */
+:root.framed body.timetable { padding: 0; }
+:root.framed body.timetable .wrap { max-width: none; padding: clamp(10px, 2.5vh, 22px) clamp(8px, 2vw, 20px); }
+:root .timetable .grid { background: transparent; border-color: rgb(255 255 255 / .7); }
+:root .timetable .period-cell,
+:root .timetable .row-even { background-color: rgb(255 255 255 / .62); }
+:root .timetable .row-odd { background-color: rgb(255 255 255 / .46); }
+:root .timetable .corner,
+:root .timetable .day-head:not(.today) { background: rgb(228 241 251 / .7); }
+:root .timetable .modal-overlay { background: rgb(20 35 60 / .28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root .timetable .modal,
+:root .timetable .year-menu { background: rgb(255 255 255 / .82); border: 0; border-radius: 24px; box-shadow: var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+:root .timetable .receive-item,
+:root .timetable .contact,
+:root .timetable .preview-grid-wrapper { background: var(--glass-strong); }
+
+/* 横にスクロールしたとき、左の時限の列の下を授業が通るので、そこは透かさない */
+:root .timetable .period-cell,
+:root .timetable .corner { background-color: rgb(244 249 254 / .97); }
+
+/* ---------- 休憩・瞑想 ---------- */
+:root.framed main:has(#timer-box),
+:root.framed body:has(#breathing-circle) main { padding: 20px; }
+:root .howto-section > details, :root .support-message { background: rgb(228 241 251 / .65); }
+:root .deep-dive { background: var(--glass-strong); }
+
+/* ---------- ミニゲーム ---------- */
+:root .game-card,
+:root .diagram-box, :root .history-board, :root .kijun-table, :root .history {
+    background-color: var(--glass-strong);
+}
+:root .num-box { background-color: var(--glass-strong); }
+:root .kijun-table th, :root .card th { background-color: rgb(228 241 251 / .7); }
+
+/* ---------- 設定 ---------- */
+:root .auth-card:has(.groups), :root .auth-card:has(.delete-form) { max-width: 960px; margin: 0 auto; padding: 28px clamp(16px, 3.5vw, 36px) 36px; }
+:root .groups > section { padding: 18px 20px; }
+:root .account:not(form) { padding: 12px 16px; border-top: 0; }
+:root form.account { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.framed body:has(.auth-card) { padding: 4px; }
+
+/* ---------- データ転送 ---------- */
+:root.framed main:has(.panel) { gap: 16px; padding: 4px; }
+:root main:has(.panel)::before { border-radius: 24px; box-shadow: var(--glass-edge); }
+:root .panel { height: calc(100vh - 8px); top: 4px; }
+:root .box { padding-top: 22px; }
+:root dialog { background: rgb(255 255 255 / .84); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+:root dialog::backdrop { background: rgb(20 35 60 / .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+@media (max-width: 760px) {
+    :root .panel { height: auto; }
+    :root.framed main:has(.panel) { display: flex; flex-direction: column; gap: 10px; }
+    :root main:has(.panel)::before { flex: none; }
+}
+
+/* ---------- 透けない表示 ----------
+   「透明度を下げる」を設定している人と、ぼかしに対応しないブラウザーには、濃い白にする */
+@media (prefers-reduced-transparency: reduce) {
+    :root { --glass: rgb(255 255 255 / .96); --glass-strong: #FFF; --glass-blur: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root { --glass: rgb(255 255 255 / .92); --glass-strong: #FFF; }
+}

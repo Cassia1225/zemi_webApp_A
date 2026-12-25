@@ -20,6 +20,8 @@ api_release_session();
     <link rel="stylesheet" href="./transfer.css?v=5">
     <script src="/js/api.js?v=5" data-screen="<?= $screen ?>" defer></script>
     <script src="./transfer.js?v=5" defer></script>
+    <link rel="stylesheet" href="/css/glass.css?v=1">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
 <main>
