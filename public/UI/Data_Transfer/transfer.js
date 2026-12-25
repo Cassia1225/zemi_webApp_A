@@ -111,7 +111,8 @@ async function download(url, name, ticket) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-if (saveForm) {
+// 預ける画面の準備（saveForm は、この画面にだけある）
+function setupSaveScreen() {
   const saveFields = document.querySelector('#save-fields');
   const items = document.querySelector('#transfer-items');
   const empty = document.querySelector('#box-empty');
@@ -123,6 +124,7 @@ if (saveForm) {
   const code = document.querySelector('#share-code');
   const qr = document.querySelector('#share-qr');
   const shareMessage = document.querySelector('#share-message');
+  const maxFileBytes = Number(file.dataset.maxBytes);
   let shareUrl = '';
 
   function updateKind() {
@@ -225,8 +227,8 @@ if (saveForm) {
     const payload = new FormData(saveForm);
     saveFields.disabled = true;
     run(saveForm.querySelector('button[type="submit"]'), async () => {
-      if (file.files[0]?.size > 20 * 1024 * 1024 && !file.disabled) {
-        throw new Error('ファイルは20MiBまで保存できます。');
+      if (file.files[0]?.size > maxFileBytes && !file.disabled) {
+        throw new Error(`ファイルは${maxFileBytes / 1024 / 1024}MiBまで保存できます。`);
       }
       await apiFetch('items.php', { method: 'POST', body: payload, csrfToken: csrf });
       saveForm.reset();
@@ -244,7 +246,8 @@ if (saveForm) {
   loadBox().catch((error) => notify(error.message));
 }
 
-if (receiveForm) {
+// 受け取る画面の準備
+function setupReceiveScreen() {
   const code = document.querySelector('#receive-code');
   const result = document.querySelector('#received-item');
 
@@ -272,3 +275,6 @@ if (receiveForm) {
     receiveForm.requestSubmit();
   }
 }
+
+if (saveForm) setupSaveScreen();
+if (receiveForm) setupReceiveScreen();

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../../../src/bootstrap.php';
+require __DIR__ . '/../../../src/transfer.php';
 
 $receiving = ($_GET['view'] ?? '') === 'receive';
 $screen = $receiving ? 'receive' : 'transfer';
@@ -16,10 +17,11 @@ api_release_session();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= h($csrf) ?>">
     <title><?= $receiving ? '共有を受け取る' : 'データ転送' ?></title>
-    <link rel="stylesheet" href="/css/parts.css?v=4">
-    <link rel="stylesheet" href="./transfer.css?v=5">
-    <script src="/js/api.js?v=5" data-screen="<?= $screen ?>" defer></script>
-    <script src="./transfer.js?v=5" defer></script>
+    <link rel="stylesheet" href="<?= h(asset('/css/theme.css')) ?>">
+    <link rel="stylesheet" href="<?= h(asset('/css/parts.css')) ?>">
+    <link rel="stylesheet" href="<?= h(asset('/UI/Data_Transfer/transfer.css')) ?>">
+    <script src="<?= h(asset('/js/api.js')) ?>" data-screen="<?= $screen ?>" defer></script>
+    <script src="<?= h(asset('/UI/Data_Transfer/transfer.js')) ?>" type="module"></script>
 </head>
 <body>
 <main>
@@ -48,11 +50,11 @@ api_release_session();
                         <label><input type="radio" name="kind" value="file">ファイル</label>
                     </div>
                     <div id="text-fields">
-                        <textarea id="transfer-text" name="text" rows="7" maxlength="20000" aria-label="預ける文章" required></textarea>
+                        <textarea id="transfer-text" name="text" rows="7" maxlength="<?= TRANSFER_MAX_TEXT_LENGTH ?>" aria-label="預ける文章" required></textarea>
                     </div>
                     <div id="file-fields" hidden>
-                        <input id="transfer-file" name="file" type="file" aria-label="預けるファイル" aria-describedby="file-hint" accept=".pdf,.png,.jpeg,.jpg,.gif,.txt,.docx,.xlsx,.pptx,.zip" disabled>
-                        <p class="hint" id="file-hint">枠の中へドラッグしても選べます。1ファイル20 MiBまで。PDF、画像、TXT、Office文書、ZIPに対応。</p>
+                        <input id="transfer-file" name="file" type="file" aria-label="預けるファイル" aria-describedby="file-hint" accept=".<?= implode(',.', array_keys(TRANSFER_MIME_TYPES)) ?>" data-max-bytes="<?= TRANSFER_MAX_FILE_BYTES ?>" disabled>
+                        <p class="hint" id="file-hint">枠の中へドラッグしても選べます。1ファイル<?= TRANSFER_MAX_FILE_BYTES / 1024 / 1024 ?> MiBまで。PDF、画像、TXT、Office文書、ZIPに対応。</p>
                     </div>
                     <button type="submit" class="go">預ける</button>
                 </fieldset>
