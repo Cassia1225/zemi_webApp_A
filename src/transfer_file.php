@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use Aws\S3\S3Client;
@@ -30,8 +31,10 @@ function transfer_validate_upload(array $upload): array
         throw new TransferProblem(413, 'FILE_TOO_LARGE', 'ファイルは20MiBまで保存できます。');
     }
     $name = basename(str_replace('\\', '/', $name));
-    if (!mb_check_encoding($name, 'UTF-8') || mb_strlen($name, 'UTF-8') > 200 ||
-        preg_match('/[\x00-\x1f\x7f]/', $name)) {
+    if (
+        !mb_check_encoding($name, 'UTF-8') || mb_strlen($name, 'UTF-8') > 200 ||
+        preg_match('/[\x00-\x1f\x7f]/', $name)
+    ) {
         throw new TransferProblem(422, 'INVALID_FILE_NAME', 'ファイル名を200文字以内にしてください。');
     }
 

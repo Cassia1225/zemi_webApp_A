@@ -1,9 +1,10 @@
 <?php
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/transfer_file.php';
 
-const TRANSFER_MAX_FILE_BYTES = 20 * 1024 * 1024;
+const TRANSFER_MAX_FILE_BYTES = 20 * 1024 * 1024; #20MB
 const TRANSFER_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 final class TransferProblem extends RuntimeException
@@ -111,8 +112,10 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
         $r2Key = 'items/' . bin2hex(random_bytes(16));
         $body = null;
     } elseif ($kind === 'text' && !$hasFile && is_string($body)) {
-        if (!mb_check_encoding($body, 'UTF-8') || str_contains($body, "\0") ||
-            trim($body) === '' || mb_strlen($body, 'UTF-8') > 20000) {
+        if (
+            !mb_check_encoding($body, 'UTF-8') || str_contains($body, "\0") ||
+            trim($body) === '' || mb_strlen($body, 'UTF-8') > 20000
+        ) {
             throw new TransferProblem(422, 'INVALID_TEXT', '文章を1〜20,000文字で入力してください。');
         }
         $path = $name = $mime = $r2Key = null;
