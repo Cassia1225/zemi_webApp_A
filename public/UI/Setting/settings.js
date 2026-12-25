@@ -1,4 +1,5 @@
-// 設定画面の補助：エラーの行を見せる、シェアIDのコピー、パスワードの表示の切り替え
+// 設定画面とアカウント削除の画面の補助：エラーの行を見せる、削除の確認、シェアIDのコピー、パスワードの表示の切り替え
+// 画面にない部品は ?. で飛ばすので、2つの画面で同じファイルを読み込める
 
 // 送ったあとはページの先頭に戻るので、エラーが下の行にあれば、そこまで動かす
 const errors = document.querySelector('.errors');
@@ -8,7 +9,14 @@ if (errors) {
   errors.scrollIntoView({ block: 'center' });
 }
 
-document.querySelector('#copy-share-id').addEventListener('click', async () => {
+// data-confirm のあるフォームは、送る前に確かめる
+document.querySelectorAll('form[data-confirm]').forEach((form) => {
+  form.addEventListener('submit', (event) => {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+
+document.querySelector('#copy-share-id')?.addEventListener('click', async () => {
   const result = document.querySelector('#copy-result');
   try {
     await navigator.clipboard.writeText(document.querySelector('#share-id').textContent);
@@ -19,18 +27,17 @@ document.querySelector('#copy-share-id').addEventListener('click', async () => {
 });
 
 const showPasswords = document.querySelector('#show-passwords');
-const passwordForm = showPasswords.form;
 
 function setPasswordsVisible(visible) {
-  for (const input of passwordForm.querySelectorAll('[autocomplete$="-password"]')) {
+  for (const input of showPasswords.form.querySelectorAll('[autocomplete$="-password"]')) {
     input.type = visible ? 'text' : 'password';
   }
   showPasswords.setAttribute('aria-pressed', String(visible));
   showPasswords.textContent = visible ? '文字を隠す' : '文字を表示';
 }
 
-showPasswords.addEventListener('click', () => {
+showPasswords?.addEventListener('click', () => {
   setPasswordsVisible(showPasswords.getAttribute('aria-pressed') !== 'true');
 });
 // 送る前に隠す（ブラウザーの入力履歴に残さない）
-passwordForm.addEventListener('submit', () => setPasswordsVisible(false));
+showPasswords?.form.addEventListener('submit', () => setPasswordsVisible(false));

@@ -1,5 +1,4 @@
 /* 設定とアカウント削除の画面だけで使う。土台の Login.css（ログイン画面用）を、parts.css で上書きする */
-@import url("./parts.css?v=4");
 
 body { display: block; padding: 0; background: #FFF; }
 .auth-card {

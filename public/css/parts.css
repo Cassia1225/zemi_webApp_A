@@ -1,6 +1,5 @@
-@import url("./theme.css?v=2");
-
 /* 設定とデータ転送の2画面で使う、文字・ボタン・入力欄。ほかの画面では読み込まない。
+   色と書体は theme.css（HTML で先に読み込む）。
    写真：https://unsplash.com/photos/assorted-color-lockers-VLaKsTkmVhk（Unsplash ライセンス） */
 
 :root { --photo: url("/images/lockers.jpg"); }

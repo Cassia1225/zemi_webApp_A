@@ -46,8 +46,14 @@ function flash(string $message): void
     $_SESSION['flash'] = $message;
 }
 
-/** $css は、その画面だけで使う CSS の URL */
-function page_header(string $title, ?string $css = null): void
+/** public/ の下のファイルの URL。更新日時を付け、直したファイルが古いキャッシュのままにならないようにする */
+function asset(string $path): string
+{
+    return $path . '?v=' . filemtime(__DIR__ . '/../public' . $path);
+}
+
+/** $styles は、その画面で追加して読み込む CSS（public/ からのパス） */
+function page_header(string $title, string ...$styles): void
 {
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
@@ -58,10 +64,9 @@ function page_header(string $title, ?string $css = null): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($title) ?> | 学生サポートアプリ</title>
-    <link rel="stylesheet" href="/css/Login.css?v=3">
-    <?php if ($css !== null): ?>
-        <link rel="stylesheet" href="<?= h($css) ?>">
-    <?php endif; ?>
+    <?php foreach (['/css/theme.css', '/css/Login.css', ...$styles] as $style): ?>
+        <link rel="stylesheet" href="<?= h(asset($style)) ?>">
+    <?php endforeach; ?>
 </head>
 <body>
 <main class="auth-card">
