@@ -39,9 +39,9 @@
 [data-glass="soft"] { --glass: rgb(15 23 42 / .87); --rail: rgb(15 23 42 / .87); }
 [data-glass="none"] { --glass: var(--solid); --rail: var(--ink); }
 
-/* 背景。青くぼかしたロッカーの写真を、1枚だけ画面に固定して敷く。
+/* 背景。青くぼかした霧の山の写真を、1枚だけ画面に固定して敷く。
    Home の中に出す画面（.framed）は透明にして、Home の背景を見せる。
-   写真：https://unsplash.com/photos/assorted-color-lockers-VLaKsTkmVhk（Unsplash ライセンス）を加工 */
+   写真：Tim Mossholder、https://unsplash.com/photos/p3kpqGBRPok（Unsplash ライセンス）を加工 */
 html:not(.framed)::before {
     content: "";
     position: fixed;
@@ -49,5 +49,5 @@ html:not(.framed)::before {
     z-index: -1;
     background:
         linear-gradient(rgb(241 245 249 / .62), transparent 32%),
-        url("../images/backdrop.jpg") center / cover;
+        url("../images/backdrop.jpg?v=2") center / cover;
 }
