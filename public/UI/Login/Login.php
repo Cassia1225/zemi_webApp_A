@@ -73,7 +73,7 @@ show_errors($errors);
     <input type="email" id="email" name="email" value="<?= h($email) ?>" autocomplete="username" required autofocus>
     <label for="password">パスワード</label>
     <input type="password" id="password" name="password" autocomplete="current-password" required>
-    <button type="submit">ログイン</button>
+    <button type="submit" class="primary">ログイン</button>
 </form>
 <p class="links">
     <a href="/UI/Login/Register.php">新規登録</a>

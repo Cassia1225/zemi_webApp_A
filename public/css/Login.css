@@ -1,114 +1,21 @@
-/* ログイン・新規登録・パスワード再設定の画面。設定の画面も読み込み、parts.css と Setting.css で上書きする。
-   色と書体は theme.css（HTML で先に読み込む） */
+/* ログイン・新規登録・パスワード再設定：左端に付けた1枚のガラス */
+@import url("./parts.css?v=5");
 
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-    font-family: var(--font);
-    line-height: 1.6;
-    background: var(--mesh) fixed;
-    color: var(--ink);
-}
-
-.auth-card {
-    width: 100%;
-    max-width: 440px;
-    padding: clamp(24px, 6vw, 40px);
-    border-radius: 28px;
-    background: rgb(255 255 255 / .9);
-}
-
-.app-name {
-    margin: 0;
-    font-size: 15px;
-}
-
-h1 {
-    margin: 2px 0 20px;
-    font-size: 30px;
-    line-height: 1.3;
-}
-
-form {
+main {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    justify-content: center;
+    width: min(500px, 100%);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 40px clamp(28px, 5vw, 64px);
+    background: var(--rail);
 }
-
-label {
-    margin-top: 10px;
-    font-size: 15px;
-}
-
-input {
-    width: 100%;
-    min-height: 50px;
-    padding: 10px 14px;
-    border: 1px solid var(--edge);
-    border-radius: 14px;
-    background: #FFF;
-    color: var(--ink);
-    font: inherit;
-    font-size: 16px;
-}
-
-button {
-    min-height: 50px;
-    margin-top: 20px;
-    padding: 10px 22px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--go-bg);
-    color: #FFF;
-    box-shadow: var(--go-shadow);
-    font: inherit;
-    font-size: 17px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-button:hover {
-    background: var(--go-dark);
-}
-
-a {
-    color: var(--link);
-    text-underline-offset: 4px;
-}
-
-:is(a, button, input):focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-}
-
-.links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin: 22px 0 0;
-    font-size: 15px;
-}
-
-.notice {
-    padding: 10px 16px;
-    border-radius: 14px;
-    background: var(--link);
-    color: #FFF;
-}
-
-.errors {
-    margin: 0 0 12px;
-    padding: 10px 16px 10px 32px;
-    border-radius: 14px;
-    background: var(--danger-soft);
-    color: var(--go-dark);
-    font-weight: 700;
-}
+.app-name { color: var(--sub); font-size: 17px; font-weight: 700; }
+h1 { margin: 4px 0 24px; color: var(--text); }
+form { display: flex; flex-direction: column; }
+label { margin-bottom: 6px; font-size: 15px; }
+form input:not([type="hidden"]) { min-height: 50px; margin-bottom: 20px; }
+form button { min-height: 50px; margin-top: 8px; font-size: 17px; }
+.links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 22px; font-size: 15px; }
+.notice, .errors { margin-bottom: 20px; }

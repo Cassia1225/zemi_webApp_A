@@ -50,7 +50,7 @@ if (find_valid_token(TokenType::PasswordReset, $token) !== null) {
         <input type="password" id="password" name="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" required autofocus>
         <label for="password_confirm">新しいパスワード（確認）</label>
         <input type="password" id="password_confirm" name="password_confirm" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" required>
-        <button type="submit">変更する</button>
+        <button type="submit" class="primary">変更する</button>
     </form>
     <?php
 } else {

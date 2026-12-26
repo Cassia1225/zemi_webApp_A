@@ -1,285 +1,36 @@
-@charset "UTF-8";
-@import url("./theme.css?v=2");
+/* 休憩：左にタイマー、右に音楽・メモ・ゲームと瞑想 */
+@import url("./parts.css?v=5");
 
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 480px); grid-template-rows: auto 1fr; gap: 20px 16px; min-height: 100vh; padding: 28px 32px 32px; }
+h1 { grid-column: 1 / -1; }
+.side { display: flex; flex-direction: column; gap: 16px; }
 
-/* 全体設定（目に優しい白基調・柔らかいフォント・中央寄せ） */
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+.timer { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 20px; }
+.timer .segments select { width: auto; min-width: 84px; padding-right: 30px; }
+.timer .segments select.on { background-image: none; padding-right: 14px; }
+.timer .ring { width: min(400px, 52vh, 100%); }
+#timer-display { font-size: clamp(48px, 11vh, 86px); }
+#timer-start-btn, #timer-reset-btn { min-width: 132px; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.buttons select { width: auto; }
 
-body {
-    font-family: var(--font);
-    background-color: #fff;
-    color: var(--ink);
-    line-height: 1.6;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 100vh;
-}
+.music { display: flex; gap: 12px; margin-top: 14px; }
+#play-btn { flex: none; min-width: 108px; }
+.volume { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--sub); font-size: 15px; }
+.volume input { flex: 1; min-width: 0; cursor: pointer; }
 
-/* ヘッダー */
-header {
-    text-align: center;
-    margin-bottom: 20px;
-}
+.memo { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.memo textarea { flex: 1; min-height: 110px; resize: vertical; }
+.memo .buttons { justify-content: flex-start; }
 
-header h1 {
-    font-size: 1.8rem;
-    font-weight: bold;
-    color: var(--ink);
-}
+.links { padding-block: 8px; }
+.links li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 52px; }
+.links li + li { border-top: 1px solid var(--line); }
 
-/* メインコンテナ */
-main {
-    width: 100%;
-    max-width: 580px;
-}
-
-/* 各セクション・区切り線 */
-section {
-    margin-bottom: 16px;
-    text-align: center;
-}
-
-hr {
-    border: none;
-    border-top: 1px solid var(--line);
-    margin: 20px 0;
-}
-
-/* ラベル・テキスト */
-label, span {
-    color: var(--ink);
-    font-size: 1rem;
-}
-
-/* ドロップダウン（select） */
-select {
-    max-width: 100%;
-    padding: 5px 10px;
-    border: 1px solid var(--edge);
-    border-radius: 4px;
-    background-color: #ffffff;
-    color: var(--ink);
-    font-size: 0.95rem;
-    outline: none;
-    cursor: pointer;
-}
-
-select:focus {
-    border-color: var(--link);
-}
-
-/* ボタン */
-button {
-    padding: 5px 14px;
-    border: 1px solid #b5b5b0;
-    border-radius: 4px;
-    background-color: #f4f4f0;
-    color: var(--ink);
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-button:hover {
-    background-color: #e8e8e2;
-}
-
-button:active {
-    background-color: #dcdcd5;
-}
-
-/* 1. リラックスミュージック */
-#music-select {
-    margin-right: 6px;
-}
-
-#volume-container {
-    margin-top: 10px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-}
-
-#volume-slider {
-    accent-color: var(--link);
-    cursor: pointer;
-}
-
-/* 2. 休憩時間タイマー */
-section > div:first-child {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-#timer-box {
-    margin-top: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-#timer-display {
-    font-size: 2.2rem;
-    font-weight: bold;
-    font-family: monospace, sans-serif;
-    color: var(--ink);
-    margin-bottom: 10px;
-}
-
-#timer-box div {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-}
-
-/* 3. イライラを書き出すMEMO */
-#memo-wrapper {
-    margin: 8px auto;
-}
-
-#memo-input {
-    width: 100%;
-    max-width: 500px;
-    padding: 10px;
-    border: 1px solid var(--edge);
-    border-radius: 4px;
-    background-color: #ffffff;
-    color: var(--ink);
-    font-size: 1rem; /* スマホで入力時に自動ズームされないよう16px相当に設定 */
-    outline: none;
-    resize: vertical;
-}
-
-#memo-input:focus {
-    border-color: var(--link);
-}
-
-/* 4. リンク */
-a {
-    color: var(--ink);
-    text-decoration: underline;
-    transition: color 0.15s ease;
-}
-
-a:hover {
-    color: var(--sub);
-}
-
-/* -------------------------------------------------------------
-   レスポンシブ対応（スマホ・タブレット向け：幅600px以下）
-------------------------------------------------------------- */
-@media (max-width: 600px) {
-    body {
-        padding: 16px 14px;
-    }
-
-    header h1 {
-        font-size: 1.5rem;
-    }
-
-    hr {
-        margin: 16px 0;
-    }
-
-    /* BGM選択と再生ボタンを縦に並べて押しやすく */
-    section:first-of-type:not([hidden]) {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-    }
-
-    #music-select {
-        width: 100%;
-        max-width: 340px;
-        margin-right: 0;
-        padding: 8px 10px;
-    }
-
-    #play-btn {
-        width: 100%;
-        max-width: 340px;
-        padding: 8px 16px;
-    }
-
-    #volume-slider {
-        width: 180px;
-    }
-
-    /* タイマーボタン類をタップしやすいサイズに拡大 */
-    button, select {
-        padding: 8px 14px;
-        font-size: 0.95rem;
-    }
-
-    #timer-display {
-        font-size: 2.5rem;
-    }
-
-    #timer-box div {
-        width: 100%;
-        max-width: 340px;
-    }
-
-    #timer-box button {
-        flex: 1;
-        padding: 10px 12px;
-    }
-}
-
-/* ボタンと角丸を、ほかの画面とそろえる（色と影は theme.css） */
-button { border-color: transparent; border-radius: 14px; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-family: inherit; font-weight: 700; }
-button:hover { background: var(--link-soft); }
-button:active { background: var(--line); }
-select { border-radius: 14px; font-family: inherit; }
-:is(a, button, select, input, textarea, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* 時間と音の選択は、影のない淡い色にして、動かすボタンと見分ける */
-button[onclick^="setTimer"], #alarm-test-btn { background: var(--link-soft); box-shadow: none; }
-#timer-start-btn { background: var(--go-bg); color: #fff; box-shadow: var(--go-shadow); }
-#timer-start-btn:hover { background: var(--go-dark); }
-button, select { min-height: 44px; }
-textarea { font-family: inherit; }
-#memo-input { border-radius: 14px; }
-#timer-display { font-family: inherit; font-size: 3.2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-#timer-box #alarm-controls { flex-wrap: wrap; align-items: center; margin-top: 16px; }
-@media (max-width: 600px) {
-    #timer-box #alarm-test-btn { flex: none; }
-}
-
-#timer-display {
-    --left: 0;
-    display: grid;
-    place-items: center;
-    width: 220px;
-    aspect-ratio: 1;
-    margin: 14px 0 20px;
-    border-radius: 50%;
-    background:
-        radial-gradient(closest-side, #FFF 88%, transparent 89%),
-        conic-gradient(var(--ring), var(--ring-end) calc(var(--left) * 1turn), #DFE6EF 0);
-}
-@media (max-width: 600px) {
-    #timer-display { width: 170px; margin-block: 8px 14px; font-size: 2.6rem; }
-}
-/* PC：左にタイマー、右に音楽とメモ、下にゲームと瞑想 */
-@media (min-width: 820px) {
-    main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 28px 48px; max-width: 960px; }
-    main > hr { display: none; }
-    main > section { margin: 0; }
-    main > section:nth-of-type(1) { grid-area: 1 / 2; text-align: left; }
-    main > section:nth-of-type(2) { grid-area: 1 / 1 / 3; }
-    main > section:nth-of-type(3) { grid-area: 2 / 2; text-align: left; }
-    main > section:nth-of-type(1) > div:first-child, main > section:nth-of-type(3) > div { justify-content: flex-start; }
-    #volume-container { justify-content: flex-start; }
+@media (max-width: 800px) {
+    main { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 20px 14px; }
+    h1 { padding: 0 4px; }
+    .side { gap: 12px; }
+    .timer .ring { width: 250px; }
+    #timer-display { font-size: 58px; }
 }

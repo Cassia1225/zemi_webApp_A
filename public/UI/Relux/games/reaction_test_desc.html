@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>あそびかた - 反射神経テスト</title>
-    <link rel="stylesheet" href="../../../css/game.css?v=3">
+    <link rel="stylesheet" href="/css/game.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
 
-    <div class="container container--desc">
+    <main class="panel container container--desc">
         <h1>反射神経テスト のあそびかた</h1>
 
         <div class="description">
@@ -26,15 +27,15 @@
             <div class="diagram-title">【流れ】緑に変わったらすぐに反応！</div>
 
             <div class="step-row">
-                <div class="color-box color-box--wait">まって…</div>
+                <div class="color-box wait">まって…</div>
                 <span class="arrow">➔</span>
-                <div class="color-box color-box--go">今だ！</div>
+                <div class="color-box go">今だ！</div>
             </div>
 
             <ul class="explanation-list">
-                <li><span class="badge badge--wait">赤色のとき</span> まだ押さずにじっと待ちます。</li>
+                <li><span class="badge wait">赤色のとき</span> まだ押さずにじっと待ちます。</li>
                 <li>
-                    <span class="badge badge--go">緑色のとき</span>
+                    <span class="badge go">緑色のとき</span>
                     <strong>
                         変わった瞬間にすぐ
                         <span class="only-mobile">画面をタッチ！</span>
@@ -42,7 +43,7 @@
                         <span class="only-pc"><span class="key-cap">Space</span> キーを押す！</span>
                     </strong>
                 </li>
-                <li><span class="badge badge--ng">フライング</span> 緑になる前に押すとやり直しになります。</li>
+                <li><span class="badge foul">フライング</span> 緑になる前に押すとやり直しになります。</li>
             </ul>
         </div>
 
@@ -64,9 +65,9 @@
             </div>
         </div>
 
-        <a href="reaction_test.html" class="start-btn">ゲームをはじめる</a>
+        <a href="reaction_test.html" class="button primary start-btn">ゲームをはじめる</a>
         <a href="../game_select.html" class="back-link">← ゲーム選択に戻る</a>
-    </div>
+    </main>
 
     <script src="reaction_kijun.js"></script>
     <script>
