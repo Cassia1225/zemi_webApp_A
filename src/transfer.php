@@ -69,18 +69,25 @@ function transfer_public_item(array $row): array
 
 function transfer_list(PDO $pdo, int $ownerId): array
 {
+    // share_count は、この項目と同じ有効なコードで渡している件数（共有していなければ 0）。
     $stmt = $pdo->prepare(
-        'SELECT i.*, EXISTS (
-            SELECT 1 FROM transfer_shares s
-            WHERE s.item_id = i.id AND s.revoked_at IS NULL AND s.expires_at > now()
-         ) AS sharing
+        'SELECT i.*, (
+            SELECT count(*) FROM transfer_share_items mine
+            JOIN transfer_shares s ON s.id = mine.share_id AND s.revoked_at IS NULL AND s.expires_at > now()
+            JOIN transfer_share_items other ON other.share_id = s.id
+            JOIN transfer_items o ON o.id = other.item_id AND o.deleted_at IS NULL AND o.expires_at > now()
+            WHERE mine.item_id = i.id
+         ) AS share_count
          FROM transfer_items i
          WHERE i.owner_id = ? AND i.deleted_at IS NULL AND i.expires_at > now()
          ORDER BY i.created_at DESC, i.id DESC'
     );
     $stmt->execute([$ownerId]);
     return array_map(
-        static fn(array $row): array => transfer_public_item($row) + ['sharing' => (bool) $row['sharing']],
+        static fn(array $row): array => transfer_public_item($row) + [
+            'sharing' => (int) $row['share_count'] > 0,
+            'shareCount' => (int) $row['share_count'],
+        ],
         $stmt->fetchAll()
     );
 }
@@ -162,7 +169,7 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
         $stmt->execute([$ownerId, $kind, $body, $name, $mime, $bytes, $r2Key]);
         $item = $stmt->fetch();
         $pdo->commit();
-        return transfer_public_item($item) + ['sharing' => false];
+        return transfer_public_item($item) + ['sharing' => false, 'shareCount' => 0];
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -209,13 +216,27 @@ function transfer_share_invalid(): never
     throw new TransferProblem(404, 'SHARE_INVALID', '共有コードが無効です。コードを確認するか、送った人に確認してください。');
 }
 
-function transfer_revoke(PDO $pdo, int $id): void
+// 指定した項目を含むコードを止める。まとめて渡しているコードは、全部の項目で使えなくなる。
+function transfer_revoke(PDO $pdo, int $itemId): void
 {
-    $stmt = $pdo->prepare('UPDATE transfer_shares SET revoked_at = now() WHERE item_id = ? AND revoked_at IS NULL');
-    $stmt->execute([$id]);
+    $stmt = $pdo->prepare(
+        'UPDATE transfer_shares SET revoked_at = now()
+         WHERE revoked_at IS NULL AND id IN (SELECT share_id FROM transfer_share_items WHERE item_id = ?)'
+    );
+    $stmt->execute([$itemId]);
 }
 
-function transfer_issue_share(PDO $pdo, int $ownerId, int $id): array
+function transfer_share_ids(mixed $value): array
+{
+    if (!is_array($value) || $value === [] || count($value) > 100) {
+        throw new TransferProblem(422, 'INVALID_ITEM', '対象を確認してください。');
+    }
+    $ids = array_values(array_unique(array_map(transfer_id(...), $value)));
+    sort($ids); // いつも同じ順に行をロックする
+    return $ids;
+}
+
+function transfer_issue_share(PDO $pdo, int $ownerId, array $ids): array
 {
     $code = (new Random\Randomizer())->getBytesFromString(TRANSFER_CODE_ALPHABET, 10);
     $hash = hash_hmac('sha256', $code, transfer_key());
@@ -230,15 +251,21 @@ function transfer_issue_share(PDO $pdo, int $ownerId, int $id): array
 
     $pdo->beginTransaction();
     try {
-        $item = transfer_owner_item($pdo, $ownerId, $id, true);
-        transfer_revoke($pdo, $id);
+        // 1件でも本人の物でなければ、全部取りやめる。期限は24時間か、いちばん早く消える項目まで。
+        $items = array_map(static fn(int $id): array => transfer_owner_item($pdo, $ownerId, $id, true), $ids);
+        array_map(static fn(int $id) => transfer_revoke($pdo, $id), $ids);
+        usort($items, static fn(array $a, array $b): int => new DateTimeImmutable($a['expires_at']) <=> new DateTimeImmutable($b['expires_at']));
         $stmt = $pdo->prepare(
-            "INSERT INTO transfer_shares (item_id, code_hmac, expires_at)
-             VALUES (?, ?, LEAST(statement_timestamp() + interval '24 hours', CAST(? AS timestamptz)))
-             RETURNING expires_at"
+            "INSERT INTO transfer_shares (code_hmac, expires_at)
+             VALUES (?, LEAST(statement_timestamp() + interval '24 hours', CAST(? AS timestamptz)))
+             RETURNING id, expires_at"
         );
-        $stmt->execute([$id, $hash, $item['expires_at']]);
-        $expiresAt = $stmt->fetchColumn();
+        $stmt->execute([$hash, $items[0]['expires_at']]);
+        $share = $stmt->fetch();
+        $stmt = $pdo->prepare('INSERT INTO transfer_share_items (share_id, item_id) VALUES (?, ?)');
+        foreach ($ids as $id) {
+            $stmt->execute([$share['id'], $id]);
+        }
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -246,7 +273,7 @@ function transfer_issue_share(PDO $pdo, int $ownerId, int $id): array
         }
         throw $error;
     }
-    return ['code' => $display, 'url' => $url, 'qr' => $qr, 'expiresAt' => $expiresAt];
+    return ['code' => $display, 'url' => $url, 'qr' => $qr, 'expiresAt' => $share['expires_at'], 'count' => count($ids)];
 }
 
 function transfer_stop_share(PDO $pdo, int $ownerId, int $id): void
@@ -255,22 +282,24 @@ function transfer_stop_share(PDO $pdo, int $ownerId, int $id): void
     transfer_revoke($pdo, $id);
 }
 
-function transfer_shared_item(PDO $pdo, string $field, int|string $value): array
+// 共有と持ち主の行の両方が有効なものだけを返す。$where は固定の文字列だけを渡す。
+function transfer_shared_items(PDO $pdo, string $where, array $values): array
 {
-    // 検索列は固定の2種類。共有行と持ち主の行の両方が有効なときだけ返す。
-    $column = $field === 'code' ? 'code_hmac' : 'id';
     $stmt = $pdo->prepare(
         "SELECT i.*, s.id AS share_id, LEAST(s.expires_at, i.expires_at) AS expires_at
-         FROM transfer_shares s JOIN transfer_items i ON i.id = s.item_id
-         WHERE s.{$column} = ? AND s.revoked_at IS NULL AND s.expires_at > now()
-         AND i.deleted_at IS NULL AND i.expires_at > now()"
+         FROM transfer_shares s
+         JOIN transfer_share_items si ON si.share_id = s.id
+         JOIN transfer_items i ON i.id = si.item_id
+         WHERE {$where} AND s.revoked_at IS NULL AND s.expires_at > now()
+         AND i.deleted_at IS NULL AND i.expires_at > now()
+         ORDER BY i.created_at, i.id"
     );
-    $stmt->execute([$value]);
-    $item = $stmt->fetch();
-    if (!$item) {
+    $stmt->execute($values);
+    $items = $stmt->fetchAll();
+    if ($items === []) {
         transfer_share_invalid();
     }
-    return $item;
+    return $items;
 }
 
 function transfer_receive(PDO $pdo, int $userId, mixed $code): array
@@ -283,25 +312,28 @@ function transfer_receive(PDO $pdo, int $userId, mixed $code): array
         transfer_share_invalid();
     }
     $key = transfer_key();
-    $item = transfer_shared_item($pdo, 'code', hash_hmac('sha256', $normalized, $key));
-    $result = transfer_public_item($item);
-    if ($item['kind'] === 'file') {
-        $id = $item['share_id'];
-        // 再ダウンロードはコード照合の回数に含めず、本人と共有先を縛った署名を検証する。
-        $result['ticket'] = $id . '.' . hash_hmac('sha256', "download:{$userId}:{$id}", $key);
-    }
-    return $result;
+    $items = transfer_shared_items($pdo, 's.code_hmac = ?', [hash_hmac('sha256', $normalized, $key)]);
+    return ['items' => array_map(static function (array $item) use ($userId, $key): array {
+        $result = transfer_public_item($item);
+        if ($item['kind'] === 'file') {
+            $target = $item['share_id'] . '.' . $item['id'];
+            // 再ダウンロードはコード照合の回数に含めず、本人と共有先を縛った署名を検証する。
+            $result['ticket'] = $target . '.' . hash_hmac('sha256', "download:{$userId}:{$target}", $key);
+        }
+        return $result;
+    }, $items)];
 }
 
 function transfer_download_shared(PDO $pdo, int $userId, mixed $ticket): never
 {
-    if (!is_string($ticket) || !preg_match('/\A([1-9][0-9]{0,18})\.([a-f0-9]{64})\z/', $ticket, $matches)) {
+    $pattern = '/\A([1-9][0-9]{0,18})\.([1-9][0-9]{0,18})\.([a-f0-9]{64})\z/';
+    if (!is_string($ticket) || !preg_match($pattern, $ticket, $matches)) {
         transfer_share_invalid();
     }
-    [, $id, $signature] = $matches;
-    $expected = hash_hmac('sha256', "download:{$userId}:{$id}", transfer_key());
+    [, $shareId, $itemId, $signature] = $matches;
+    $expected = hash_hmac('sha256', "download:{$userId}:{$shareId}.{$itemId}", transfer_key());
     if (!hash_equals($expected, $signature)) {
         transfer_share_invalid();
     }
-    transfer_send_file(transfer_shared_item($pdo, 'id', $id));
+    transfer_send_file(transfer_shared_items($pdo, 's.id = ? AND i.id = ?', [$shareId, $itemId])[0]);
 }

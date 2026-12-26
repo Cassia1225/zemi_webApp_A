@@ -17,10 +17,10 @@ api_release_session();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= h($csrf) ?>">
     <title><?= $receiving ? '共有を受け取る' : 'データ転送' ?></title>
-    <link rel="stylesheet" href="./transfer.css?v=7">
+    <link rel="stylesheet" href="./transfer.css?v=8">
     <script src="/js/glass.js?v=1"></script>
     <script src="/js/api.js?v=5" data-screen="<?= $screen ?>" defer></script>
-    <script src="./transfer.js?v=8" type="module"></script>
+    <script src="./transfer.js?v=9" type="module"></script>
 </head>
 <body>
 <main>
@@ -64,6 +64,10 @@ api_release_session();
         <section class="panel box" aria-labelledby="box-heading">
             <h2 id="box-heading">預けてあるもの</h2>
             <p id="box-empty" class="hint" hidden>まだ何もありません。文章かファイルを預けると、ここに並びます。</p>
+            <div id="bundle-bar" class="bundle" hidden>
+                <button type="button" id="bundle-share" disabled>選んだものを1つのコードにする</button>
+                <p class="hint" id="bundle-hint">2件以上にチェックを入れると、1つのコードでまとめて渡せます。</p>
+            </div>
             <ul id="transfer-items" class="items"></ul>
         </section>
         <dialog id="share-dialog" aria-labelledby="share-heading">
