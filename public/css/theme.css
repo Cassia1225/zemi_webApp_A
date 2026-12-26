@@ -10,9 +10,9 @@
     --sub: #56607A;         /* 説明 */
     --line: #E1E4EC;        /* 区切り線 */
     --edge: #7B849A;        /* 入力欄の枠 */
-    --link: #1F5C99;        /* リンク・選んだ項目・表の見出し */
+    --link: #171717;        /* リンク・選んだ項目・表の見出し */
     --link-soft: #E4F1FB;
-    --go-dark: #07b388;
+    --go-dark: #000000;
     --danger-soft: #FCE8EE;
     --focus: #1A73D9;
 
@@ -25,10 +25,10 @@
     --link-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 5px 12px rgb(30 80 140 / .28);
 
     /* Home とログインの背景 */
-    --mesh: linear-gradient(118deg, #8ED0F3 0%, #D3EDFB 34%, #FFF6F8 56%, #FFB5C9 100%);
+    --mesh: linear-gradient(124deg, #8ED0F3 0%, #D3EDFB 34%, #FFF6F8 48%, #FFB5C9 100%);
     --next-bg: #C9E8FA;     /* 次の授業の板 */
     --next-ink: var(--ink);
-    --ring: #1F5C99;        /* タイマーの円 */
-    --ring-end: #3F86CC;
+    --ring: #6fc851;        /* タイマーの円 */
+    --ring-end: #6fc851;
     --soon: #FFD5DF;        /* 残り1日 */
 }
