@@ -4,50 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>時間割</title>
-  <link rel="stylesheet" href="../../css/timetable.css?v=3" />
+  <link rel="stylesheet" href="/css/timetable.css?v=4" />
+  <script src="/js/glass.js?v=1"></script>
 </head>
 
-<body class="timetable">
+<body>
   <p id="loadStatus" role="status">時間割を読み込んでいます。</p>
-  <div class="wrap" id="timetableControls" inert>
+  <main id="timetableControls" inert>
+    <h1>時間割</h1>
 
-    <!-- ヘッダー -->
-    <header>
-      <div class="title-group">
-        <!-- 年度の選択メニュー(各年度の右端の ✎ で名前変更。中身は timetable.js の renderHeader が作る) -->
-        <div class="year-dd">
-          <button type="button" class="btn-mode-select year-btn" id="yearBtn" aria-label="年度選択" aria-haspopup="true" onclick="toggleYearMenu()"></button>
-          <div class="year-menu" id="yearMenu"></div>
-        </div>
-        <h1 id="appTitle">時間割</h1>
-      </div>
+    <!-- 年度(各年度の右端の ✎ で名前変更)と、1Q〜4Q。中身は timetable.js の renderHeader が作る -->
+    <div class="year-dd">
+      <button type="button" class="on-photo" id="yearBtn" aria-label="年度選択" aria-haspopup="true" onclick="toggleYearMenu()"></button>
+      <div class="year-menu" id="yearMenu"></div>
+    </div>
+    <div class="segments" id="quarterTabs" role="group" aria-label="クォーター"></div>
 
-      <button class="btn btn-danger delete-btn" id="deleteConfirmBtn" onclick="deleteSelected()" disabled>
-        講義をタップして<wbr>削除する
-      </button>
-
-      <div class="header-actions">
-        <button class="btn btn-primary" onclick="openExchangeModal()">送信/受信</button>
-        <select class="btn-mode-select" aria-label="モード選択" onchange="setMode(this.value)">
-          <option value="view">講義確認・登録</option>
-          <option value="delete">講義削除</option>
-        </select>
-      </div>
-    </header>
-
-    <div id="saveError" role="alert"></div>
-    <button type="button" class="btn" id="importTimetable" onclick="importTimetable()" hidden>このブラウザの時間割を取り込む</button>
-    
-
-    <!-- 時間割の表 -->
-    <div class="grid-stage">
-      <button class="nav-arrow" id="prevBtn" aria-label="前の時間割" onclick="step(-1)">&lt;</button>
-      <div class="grid-scroll" id="gridScroll">
-      </div>
-      <button class="nav-arrow" id="nextBtn" aria-label="次の時間割" onclick="step(1)">&gt;</button>
+    <div class="actions">
+      <button type="button" class="delete-btn" id="deleteConfirmBtn" onclick="deleteSelected()" disabled></button>
+      <button type="button" class="on-photo" onclick="openExchangeModal()">送信/受信</button>
+      <select class="on-photo" aria-label="モード選択" onchange="setMode(this.value)">
+        <option value="view">講義確認・登録</option>
+        <option value="delete">講義削除</option>
+      </select>
     </div>
 
-  </div>
+    <div class="errors" id="saveError" role="alert" style="display:none"></div>
+    <button type="button" class="on-photo" id="importTimetable" onclick="importTimetable()" hidden>このブラウザの時間割を取り込む</button>
+
+    <!-- 時間割の表 -->
+    <div class="panel grid-scroll" id="gridScroll"></div>
+  </main>
 
   <!-- 講義の登録・編集 -->
   <div class="modal-overlay" id="overlay">
@@ -61,7 +48,7 @@
       <div class="field">
         <div class="slots-head">
           <span>曜日・時限</span>
-          <button class="btn-link" onclick="addSlot()">＋ コマを追加</button>
+          <button type="button" class="plain" onclick="addSlot()">＋ コマを追加</button>
         </div>
         <div class="slots-list" id="slotsList"></div>
       </div>
@@ -69,7 +56,7 @@
       <label class="field">講義名
         <input id="fName" maxlength="200" placeholder="講義" />
         <div class="form-error" id="fNameError" style="display:none">講義名を入力してください</div>
-        <div class="sync-note" id="fSyncNote" style="display:none"></div>
+        <div class="hint" id="fSyncNote" style="display:none"></div>
       </label>
 
       <label class="field">講師名
@@ -87,10 +74,10 @@
       <div class="form-error" id="fSaveError" role="alert" hidden></div>
 
       <div class="modal-actions">
-        <button class="btn btn-danger" id="deleteBtn" onclick="deleteFromForm()">削除</button>
-        <div style="display:flex; gap:8px">
-          <button class="btn btn-ghost" onclick="closeModal('overlay')">キャンセル</button>
-          <button class="btn btn-primary" onclick="saveForm()">保存</button>
+        <button type="button" class="danger" id="deleteBtn" onclick="deleteFromForm()">削除</button>
+        <div>
+          <button type="button" onclick="closeModal('overlay')">キャンセル</button>
+          <button type="button" class="primary" onclick="saveForm()">保存</button>
         </div>
       </div>
     </div>
@@ -99,19 +86,19 @@
   <!-- 講義の詳細 -->
   <div class="modal-overlay" id="viewOverlay">
     <div class="modal lg">
-      <div class="view-course-name" id="viewName"></div>
+      <h2 class="view-course-name" id="viewName"></h2>
 
-      <div class="view-course-meta">
-        <div class="view-meta-row"><span class="view-meta-label">講師</span><span id="viewTeacher"></span></div>
-        <div class="view-meta-row"><span class="view-meta-label">場所</span><span id="viewRoom"></span></div>
-        <div class="view-meta-row"><span class="view-meta-label">時間</span><span id="viewTime"></span></div>
-      </div>
+      <dl>
+        <dt>講師</dt><dd id="viewTeacher"></dd>
+        <dt>場所</dt><dd id="viewRoom"></dd>
+        <dt>時間</dt><dd id="viewTime"></dd>
+      </dl>
 
-      <div class="modal-actions" style="margin-top:18px">
-        <button class="btn btn-danger" onclick="deleteViewing()">講義削除</button>
-        <div style="display:flex; gap:8px">
-          <button class="btn btn-ghost" onclick="closeModal('viewOverlay')">閉じる</button>
-          <button class="btn btn-primary" onclick="editViewing()">講義編集</button>
+      <div class="modal-actions">
+        <button type="button" class="danger" onclick="deleteViewing()">講義削除</button>
+        <div>
+          <button type="button" onclick="closeModal('viewOverlay')">閉じる</button>
+          <button type="button" class="primary" onclick="editViewing()">講義編集</button>
         </div>
       </div>
     </div>
@@ -120,10 +107,10 @@
   <!-- 送信/受信モーダル(タブで切り替え) -->
   <div class="modal-overlay" id="exchangeOverlay">
     <div class="modal lg">
-      <div class="tab-row">
-        <button class="tab-btn on" id="tabSend" onclick="showExchangeTab('send')">送信</button>
-        <button class="tab-btn" id="tabReceive" onclick="showExchangeTab('receive')">受信</button>
-        <button class="tab-btn" id="tabSent" onclick="showExchangeTab('sent')">送信済み</button>
+      <div class="segments tabs">
+        <button type="button" class="on" id="tabSend" onclick="showExchangeTab('send')">送信</button>
+        <button type="button" id="tabReceive" onclick="showExchangeTab('receive')">受信</button>
+        <button type="button" id="tabSent" onclick="showExchangeTab('sent')">送信済み</button>
       </div>
 
       <!-- 送信タブ -->
@@ -131,13 +118,13 @@
         <div class="field">あなたのシェアID(相手に伝えるID)
           <div class="share-id-row">
             <span class="share-my-id" id="myIdText"></span>
-            <button class="btn btn-ghost" onclick="copyMyId(this)">コピー</button>
+            <button type="button" onclick="copyMyId(this)">コピー</button>
           </div>
         </div>
 
         <div class="field">送りたい相手のシェアID
           <input id="toId" placeholder="例 k3m9x2q7v4ab" maxlength="12" autocomplete="off" />
-          <button type="button" class="btn btn-ghost contact-btn" id="contactBtn" style="display:none;" onclick="openContactModal()"></button>
+          <button type="button" class="contact-btn" id="contactBtn" style="display:none;" onclick="openContactModal()"></button>
           <div id="selectedList"></div>
         </div>
 
@@ -148,26 +135,26 @@
         <div class="send-msg" id="sendMsg"></div>
 
       <div class="modal-actions">
-          <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
-          <button class="btn btn-primary" onclick="executeSend()">送信する</button>
+          <button type="button" onclick="closeModal('exchangeOverlay')">閉じる</button>
+          <button type="button" class="primary" onclick="executeSend()">送信する</button>
         </div>
       </div>
 
       <!-- 受信タブ(誰から届いたか → タップで時間割を表示。表示のみ。左右の矢印=Q、上下の矢印=年度) -->
       <div id="receivePane" style="display:none;">
         <div id="receiveContent"></div>
-        <div class="modal-actions" style="margin-top:18px;">
+        <div class="modal-actions">
           <span></span>
-          <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
+          <button type="button" onclick="closeModal('exchangeOverlay')">閉じる</button>
         </div>
       </div>
 
       <!-- 送信済みタブ(送った時間割の一覧。取り消すと相手の受信からも消える) -->
       <div id="sentPane" style="display:none;">
         <div id="sentContent"></div>
-        <div class="modal-actions" style="margin-top:18px;">
+        <div class="modal-actions">
           <span></span>
-          <button class="btn btn-ghost" onclick="closeModal('exchangeOverlay')">閉じる</button>
+          <button type="button" onclick="closeModal('exchangeOverlay')">閉じる</button>
         </div>
       </div>
     </div>
@@ -178,9 +165,9 @@
     <div class="modal">
       <h2>送信先を選択</h2>
       <div id="contactList"></div>
-      <div class="modal-actions" style="margin-top:18px;">
-        <button class="btn btn-ghost" onclick="closeModal('contactOverlay')">キャンセル</button>
-        <button class="btn btn-primary" onclick="applyContacts()">決定</button>
+      <div class="modal-actions">
+        <button type="button" onclick="closeModal('contactOverlay')">キャンセル</button>
+        <button type="button" class="primary" onclick="applyContacts()">決定</button>
       </div>
     </div>
   </div>
@@ -188,18 +175,18 @@
   <!-- 受信した時間割の講義の詳細(表示のみ) -->
   <div class="modal-overlay" id="shareCourseOverlay">
     <div class="modal lg">
-      <div class="view-course-name" id="shareCourseName"></div>
+      <h2 class="view-course-name" id="shareCourseName"></h2>
 
-      <div class="view-course-meta">
-        <div class="view-meta-row"><span class="view-meta-label">講師</span><span id="shareCourseTeacher"></span></div>
-        <div class="view-meta-row"><span class="view-meta-label">場所</span><span id="shareCourseRoom"></span></div>
-        <div class="view-meta-row"><span class="view-meta-label">時間</span><span id="shareCourseTime"></span></div>
-        <div class="view-meta-row"><span class="view-meta-label">送り主</span><span id="shareCourseFrom"></span></div>
-      </div>
+      <dl>
+        <dt>講師</dt><dd id="shareCourseTeacher"></dd>
+        <dt>場所</dt><dd id="shareCourseRoom"></dd>
+        <dt>時間</dt><dd id="shareCourseTime"></dd>
+        <dt>送り主</dt><dd id="shareCourseFrom"></dd>
+      </dl>
 
-      <div class="modal-actions" style="margin-top:18px">
+      <div class="modal-actions">
         <span></span>
-        <button class="btn btn-ghost" onclick="closeModal('shareCourseOverlay')">閉じる</button>
+        <button type="button" onclick="closeModal('shareCourseOverlay')">閉じる</button>
       </div>
     </div>
   </div>
@@ -214,8 +201,8 @@
         <div class="form-error" id="addYearError" style="display:none">2000〜2100の西暦4桁で入力してください</div>
       </label>
       <div class="modal-actions">
-        <button class="btn btn-ghost" onclick="closeModal('addYearOverlay')">キャンセル</button>
-        <button class="btn btn-primary" onclick="applyYearAdd()">追加</button>
+        <button type="button" onclick="closeModal('addYearOverlay')">キャンセル</button>
+        <button type="button" class="primary" onclick="applyYearAdd()">追加</button>
       </div>
     </div>
   </div>
@@ -229,14 +216,14 @@
                onkeydown="if (event.key === 'Enter') applyYearRename()" />
       </label>
       <div class="modal-actions">
-        <button class="btn btn-ghost" onclick="closeModal('renameYearOverlay')">キャンセル</button>
-        <button class="btn btn-primary" onclick="applyYearRename()">保存</button>
+        <button type="button" onclick="closeModal('renameYearOverlay')">キャンセル</button>
+        <button type="button" class="primary" onclick="applyYearRename()">保存</button>
       </div>
     </div>
   </div>
 
   <!-- API の返し方を変えたときは ?v= を上げて、古い JS がキャッシュから使われないようにする -->
-  <script src="/js/api.js?v=3" data-screen="timetable"></script>
-  <script src="timetable.js?v=9"></script>
+  <script src="/js/api.js?v=5" data-screen="timetable"></script>
+  <script src="timetable.js?v=10"></script>
 </body>
 </html>

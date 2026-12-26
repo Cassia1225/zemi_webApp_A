@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>あそびかた - Hit and Blow</title>
-    <link rel="stylesheet" href="../../../css/game.css?v=3">
+    <link rel="stylesheet" href="/css/game.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
 
-    <div class="container container--desc">
+    <main class="panel container container--desc">
         <h1>Hit and Blow のあそびかた</h1>
         
         <div class="description">
@@ -28,19 +29,19 @@
             </div>
 
             <ul class="explanation-list">
-                <li><span class="badge-hit">1 Hit</span> 最初の「7」は、<strong>数字も場所もピッタリ正解！</strong></li>
-                <li><span class="badge-blow">1 Blow</span> 次の「5」は、<strong>数字は合っているけど場所が違う！</strong></li>
+                <li><span class="badge hit">1 Hit</span> 最初の「7」は、<strong>数字も場所もピッタリ正解！</strong></li>
+                <li><span class="badge blow">1 Blow</span> 次の「5」は、<strong>数字は合っているけど場所が違う！</strong></li>
                 <li>「9」はハズレなのでノーカウント。</li>
             </ul>
-            <p style="text-align: center; margin-top: 15px; font-weight: bold; color: var(--link);">➔ この場合のヒントは「1 Hit / 1 Blow」になります。</p>
+            <p class="diagram-note">➔ この場合のヒントは「1 Hit / 1 Blow」になります。</p>
         </div>
 
         <!-- 実際のゲーム画面へ遷移 -->
-        <a href="hit_and_blow.html" class="start-btn">ゲームをはじめる</a>
+        <a href="hit_and_blow.html" class="button primary start-btn">ゲームをはじめる</a>
         
         <!-- 前の選択画面へ戻る -->
         <a href="../game_select.html" class="back-link">← ゲーム選択に戻る</a>
-    </div>
+    </main>
 
 </body>
 </html>

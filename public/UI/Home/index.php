@@ -13,7 +13,7 @@ if ($user === null):
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ログイン | 学生サポートアプリ</title>
-  <script src="./Home.js?v=4" defer></script>
+  <script src="./Home.js?v=5" defer></script>
 </head>
 <body data-login-required>
   <a href="/UI/Login/Login.php">ログインへ進む</a>
@@ -29,75 +29,67 @@ endif;
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>学生サポートアプリ</title>
-<link rel="stylesheet" href="./../../css/Home.css?v=3">
-<script src="/js/api.js?v=3" defer></script>
-<script src="./Home.js?v=4" defer></script>
+<link rel="stylesheet" href="/css/Home.css?v=4">
+<script src="/js/glass.js?v=1"></script>
+<script src="/js/api.js?v=5" defer></script>
+<script src="./Home.js?v=5" defer></script>
 </head>
 <body>
 
-<header>
-  <span>学生サポートアプリ</span>
+<nav aria-label="画面の切り替え">
+  <p class="brand">学生サポート<br>アプリ</p>
+  <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5.5v-5.5h-5V20H4z"/></svg>Home</button>
+  <!-- 時間割・休憩の HTML を変えたら ?v= を上げる（古いキャッシュを使わせない） -->
+  <button data-screen="timetable" data-src="../TimeTable/timetable.html?v=6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9.3 10v10M14.7 10v10M8 3v3M16 3v3"/></svg>時間割</button>
+  <button data-screen="relax" data-src="../Relux/relax.html?v=3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.5h1.5a2.3 2.3 0 0 1 0 4.6H17M9 3v3M13 3v3"/></svg>休憩</button>
+  <button data-screen="transfer" data-src="../Data_Transfer/transfer.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 7.5h6M9 16.5h6"/></svg>転送</button>
+  <button hidden data-screen="receive" data-src="../Data_Transfer/transfer.php?view=receive">共有受取</button>
+  <!-- data-reload：開くたびに読み直す（時間割で足した年度を、設定の選択肢に出すため） -->
+  <button data-screen="settings" data-reload data-src="../Setting/settings.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M8.5 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5"/></svg>設定</button>
   <form class="account" action="/UI/Login/Logout.php" method="post">
     <span><?= h($user['display_name']) ?> さん</span>
     <?= csrf_field() ?>
-    <button type="submit">ログアウト</button>
+    <button type="submit" class="plain">ログアウト</button>
   </form>
-</header>
+</nav>
 
-<main>
-  <nav>
-    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5.5v-5.5h-5V20H4z"/></svg>Home</button>
-    <!-- 時間割の HTML・JS を変えたら ?v= を上げる（古いキャッシュを使わせない） -->
-    <button data-screen="timetable" data-src="./../TimeTable/timetable.html?v=5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9.3 10v10M14.7 10v10M8 3v3M16 3v3"/></svg>時間割</button>
-    <button data-screen="relax" data-src="./../Relux/relax.html?v=2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.5h1.5a2.3 2.3 0 0 1 0 4.6H17M9 3v3M13 3v3"/></svg>休憩</button>
-    <button data-screen="transfer" data-src="../Data_Transfer/transfer.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 7.5h6M9 16.5h6"/></svg>転送</button>
-    <button hidden data-screen="receive" data-src="../Data_Transfer/transfer.php?view=receive">共有受取</button>
-    <!-- data-reload：開くたびに読み直す（時間割で足した年度を、設定の選択肢に出すため） -->
-    <button data-screen="settings" data-reload data-src="../Setting/settings.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M8.5 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5"/></svg>設定</button>
-  </nav>
-
-  <div id="content">
-    <!-- 中身は Home.js が入れる -->
-    <div id="home">
-      <div class="date">
-        <h1 id="today"></h1>
-        <p id="class-status">読み込んでいます…</p>
-      </div>
-
-      <section class="classes" aria-label="今日の授業">
-        <ol id="classes"></ol>
-        <div id="class-guide" class="guide" hidden>
-          <p>設定で今の年度とクォーターを選ぶと、今日の授業が出ます。</p>
-          <button type="button" data-open="settings">設定を開く</button>
-        </div>
-        <button type="button" id="class-retry" class="retry" hidden>もう一度読み込む</button>
-      </section>
-
-      <section class="timer">
-        <h2>休憩タイマー</h2>
-        <div id="timer-on" hidden>
-          <div class="ring" id="timer-ring"><span id="timer-left" role="timer"></span></div>
-          <div class="buttons">
-            <button type="button" id="timer-toggle" class="main"></button>
-            <button type="button" data-open="relax">休憩を開く</button>
-          </div>
-        </div>
-        <div id="timer-idle">
-          <p id="timer-off">動いていません</p>
-          <div class="buttons">
-            <button type="button" id="go-rest" class="main">5分休む</button>
-            <button type="button" data-open="relax">休憩を開く</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="items">
-        <h2>もうすぐ消える預けもの</h2>
-        <ul id="items"></ul>
-        <p id="items-note"></p>
-        <div class="buttons"><button type="button" id="go-text">文章を預ける</button></div>
-      </section>
+<main id="content">
+  <!-- 中身は Home.js が入れる -->
+  <div id="home">
+    <div class="date">
+      <h1 id="today"></h1>
+      <p id="class-status">読み込んでいます…</p>
     </div>
+
+    <section class="panel classes" aria-label="今日の授業">
+      <ol id="classes"></ol>
+      <div id="class-guide" class="guide" hidden>
+        <p>設定で今の年度とクォーターを選ぶと、今日の授業が出ます。</p>
+        <button type="button" data-open="settings">設定を開く</button>
+      </div>
+      <div id="class-retry" class="guide" hidden>
+        <button type="button">もう一度読み込む</button>
+      </div>
+    </section>
+
+    <section class="panel timer">
+      <div>
+        <h2>休憩タイマー</h2>
+        <p id="timer-state"></p>
+        <div class="buttons">
+          <button type="button" id="timer-main" class="primary"></button>
+          <button type="button" data-open="relax">休憩を開く</button>
+        </div>
+      </div>
+      <div class="ring" id="timer-ring"><span id="timer-left" role="timer"></span></div>
+    </section>
+
+    <section class="panel items">
+      <h2>もうすぐ消える預けもの</h2>
+      <ul id="items"></ul>
+      <p id="items-note"></p>
+      <button type="button" id="go-text">文章を預ける</button>
+    </section>
   </div>
 </main>
 </body>

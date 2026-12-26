@@ -16,7 +16,7 @@ if (document.body.hasAttribute("data-login-required")) {
 }
 
 function initializeHome() {
-  const buttons = document.querySelectorAll("nav button");
+  const buttons = document.querySelectorAll("nav > button");
   const content = document.getElementById("content");
   const home = document.getElementById("home");
   const frames = {};
@@ -117,6 +117,7 @@ function initializeToday({ open, load }) {
   // 時限の時刻。timetable.js の PERIODS と同じ値にする
   const PERIODS = [["9:00", "10:40"], ["10:55", "12:35"], ["13:25", "15:05"], ["15:20", "17:00"], ["17:15", "18:55"], ["19:05", "20:45"]];
   const TIMER_KEY = "relax:timer"; // relax.js が残り時間を保存している場所
+  const BREAK_SECONDS = 300; // 「5分休む」の長さ
   const HOUR = 3600000;
 
   let timetable = null; // 時間割 API の返り値。読み込む前と、失敗したときは null
@@ -133,12 +134,7 @@ function initializeToday({ open, load }) {
     return node;
   }
 
-  /* 今日の授業 */
-  // 暗い色の授業は文字を白にする。timetable.js の isDark と同じ計算
-  const isDark = color => {
-    const n = parseInt(color.slice(1), 16);
-    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
-  };
+  /* 今日の授業。1限から6限までを並べる */
   const minutesOf = time => {
     const [hour, minute] = time.split(":").map(Number);
     return hour * 60 + minute;
@@ -149,53 +145,46 @@ function initializeToday({ open, load }) {
     return (hours ? `${hours}時間` : "") + (rest || !hours ? `${rest}分` : "");
   };
 
+  function statusOf(today, next, now) {
+    if (!today.length) return "今日の授業はありません";
+    if (!next) return "今日の授業は終わりました";
+    const [start, end] = PERIODS[next.period - 1].map(minutesOf);
+    return now < start ? `次の授業まで、あと${lengthOf(start - now)}` : `授業中です。終わるまで、あと${lengthOf(end - now)}`;
+  }
+
   function showClasses() {
     const date = new Date();
     const now = date.getHours() * 60 + date.getMinutes();
+    const isOver = period => minutesOf(PERIODS[period - 1][1]) <= now;
+    const current = timetable?.current;
+
     $("today").textContent = `${date.getMonth() + 1}月${date.getDate()}日（${DAY_NAMES[date.getDay()]}）`;
     $("class-retry").hidden = !failed;
-    if (!timetable) {
-      $("class-status").textContent = failed ? "授業を読み込めませんでした。" : "読み込んでいます…";
+    $("class-guide").hidden = current !== null;
+    if (!current) {
+      $("class-status").textContent = timetable ? "" : failed ? "授業を読み込めませんでした。" : "読み込んでいます…";
       $("classes").replaceChildren();
-      $("class-guide").hidden = true;
       return;
     }
 
-    const current = timetable.current;
-    $("class-guide").hidden = current !== null;
-    const today = current === null ? [] : timetable.courses
+    const today = timetable.courses
       .filter(c => c.year === current.year && c.quarter === current.quarter && c.day === date.getDay())
       .sort((a, b) => a.period - b.period);
-    const next = today.find(c => now < minutesOf(PERIODS[c.period - 1][1])); // 授業中の授業も含む
+    const next = today.find(c => !isOver(c.period)); // 授業中の授業も含む
+    $("class-status").textContent = statusOf(today, next, now);
 
-    let status = "";
-    if (current !== null) {
-      if (!today.length) status = "今日の授業はありません";
-      else if (!next) status = "今日の授業は終わりました";
-      else {
-        const [start, end] = PERIODS[next.period - 1].map(minutesOf);
-        status = now < start ? `次の授業まで、あと${lengthOf(start - now)}` : `授業中です。終わるまで、あと${lengthOf(end - now)}`;
-      }
-    }
-    $("class-status").textContent = status;
-
-    const rows = today.map(course => {
-      const [start, end] = PERIODS[course.period - 1];
-      const item = document.createElement("li");
-      item.className = course === next ? "now" : minutesOf(end) <= now ? "past" : "";
-      item.style.setProperty("--course", course.color);
-      const time = element("span", isDark(course.color) ? "time dark" : "time", "");
-      time.append(element("b", "", `${course.period}限`), element("span", "", `${start}–${end}`));
-      const text = element("div", "", "");
-      text.append(element("strong", "", course.name), element("span", "room", course.room));
-      item.append(time, text);
-      return item;
-    });
-    // 授業と授業の間なら、今の時刻をその位置に入れる
-    if (next && now < minutesOf(PERIODS[next.period - 1][0])) {
-      rows.splice(today.indexOf(next), 0, element("li", "clock", `いま ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`));
-    }
-    $("classes").replaceChildren(...rows);
+    const here = PERIODS.findIndex((_, i) => !isOver(i + 1)) + 1; // 今の時限か、次に始まる時限
+    $("classes").replaceChildren(...PERIODS.map(([start, end], i) => {
+      const period = i + 1;
+      const course = today.find(c => c.period === period);
+      const row = element("li", "", "");
+      row.classList.toggle("past", isOver(period));
+      row.classList.toggle("next", Boolean(course) && course === next);
+      if (period === here) row.dataset.now = `いま ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+      row.append(element("b", "", `${period}限`), element("span", "time", `${start}〜${end}`));
+      if (course) row.append(element("strong", "", course.name), element("span", "room", course.room));
+      return row;
+    }));
   }
 
   async function loadClasses() {
@@ -208,7 +197,7 @@ function initializeToday({ open, load }) {
     }
     showClasses();
   }
-  $("class-retry").onclick = loadClasses;
+  $("class-retry").firstElementChild.onclick = loadClasses;
 
   /* もうすぐ消える預けもの。消えるのが早い順に3つ */
   async function loadItems() {
@@ -263,29 +252,26 @@ function initializeToday({ open, load }) {
 
   function showTimer() {
     const timer = readTimer();
-    $("timer-on").hidden = !timer;
-    $("timer-idle").hidden = Boolean(timer);
-    if (!timer) return;
-    const seconds = Math.ceil(timer.left / 1000);
-    $("timer-left").textContent = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
-    $("timer-ring").style.setProperty("--left", Math.min(1, timer.left / timer.total));
-    $("timer-toggle").textContent = timer.running ? "一時停止" : "再開";
+    const seconds = timer ? Math.ceil(timer.left / 1000) : BREAK_SECONDS;
+    $("timer-left").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    $("timer-ring").style.setProperty("--left", timer ? Math.min(1, timer.left / timer.total) : 0);
+    $("timer-state").textContent = !timer ? "動いていません" : timer.running ? "動いています" : "止めています";
+    $("timer-main").textContent = !timer ? `${BREAK_SECONDS / 60}分休む` : timer.running ? "一時停止" : "再開";
   }
 
-  $("timer-toggle").onclick = () => {
+  $("timer-main").onclick = () => {
     const timer = readTimer();
-    if (!timer) return showTimer();
-    if (timer.running) return writeTimer(timer.totalSeconds, timer.left, null);
-    writeTimer(timer.totalSeconds, timer.left, Date.now() + timer.left);
-    load("relax"); // 終わりの音は休憩の画面が鳴らすので、読み込んでおく
+    if (timer?.running) return writeTimer(timer.totalSeconds, timer.left, null);
+    if (timer) {
+      writeTimer(timer.totalSeconds, timer.left, Date.now() + timer.left);
+      load("relax"); // 終わりの音は休憩の画面が鳴らすので、読み込んでおく
+    } else {
+      writeTimer(BREAK_SECONDS, BREAK_SECONDS * 1000, Date.now() + BREAK_SECONDS * 1000);
+      open("relax");
+    }
   };
 
   /* 近道 */
-  $("go-rest").onclick = () => {
-    // 途中のタイマーがあれば、消さずに休憩の画面を開く
-    if (!readTimer()) writeTimer(300, 300000, Date.now() + 300000);
-    open("relax");
-  };
   $("go-text").onclick = () => {
     open("transfer");
     const frame = load("transfer");

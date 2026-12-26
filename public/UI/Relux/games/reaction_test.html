@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>反射神経テスト</title>
-    <link rel="stylesheet" href="../../../css/game.css?v=3">
+    <link rel="stylesheet" href="/css/game.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
 
-    <div class="container container--play">
+    <main class="panel container container--play">
         <h1>反射神経テスト</h1>
         <p class="desc-text" id="desc-text"></p>
 
@@ -16,7 +17,7 @@
         <div class="play-layout">
             <!-- 左側：判定エリア・ベスト記録・プレイ履歴 -->
             <div class="play-main">
-                <div class="signal-box signal-box--idle" id="signal-box">
+                <div class="signal-box" id="signal-box">
                     <div class="signal-main">スタート</div>
                     <div class="signal-sub"></div>
                 </div>
@@ -53,7 +54,7 @@
 
         <!-- 2カラムの下の中央に配置 -->
         <a href="../game_select.html" class="back-link">← ゲーム選択に戻る</a>
-    </div>
+    </main>
 
     <script src="reaction_kijun.js"></script>
     <script>
@@ -146,7 +147,7 @@
         function renderResultPanel(ms, rankObj) {
             const text = getActionText(getDeviceMode());
             signalBox.innerHTML = `
-                <div class="result-rank-pill" style="background:${rankObj.color};">RANK ${rankObj.rank}</div>
+                <div class="result-rank" style="background:${rankObj.color};">RANK ${rankObj.rank}</div>
                 <div class="signal-main">${ms} ms</div>
                 <div class="result-comment">${rankObj.comment}</div>
                 <div class="signal-sub">${text.retrySub}</div>
@@ -185,14 +186,14 @@
 
         function startTest() {
             state = 'waiting';
-            signalBox.className = 'signal-box signal-box--waiting';
+            signalBox.className = 'signal-box wait';
             updateGuidanceText();
 
             const delay = Math.floor(Math.random() * 3000) + 2000;
             timerId = setTimeout(() => {
                 state = 'ready';
                 startTime = performance.now();
-                signalBox.className = 'signal-box signal-box--ready';
+                signalBox.className = 'signal-box go';
                 updateGuidanceText();
             }, delay);
         }
@@ -203,7 +204,7 @@
             } else if (state === 'waiting') {
                 clearTimeout(timerId);
                 state = 'foul';
-                signalBox.className = 'signal-box signal-box--foul';
+                signalBox.className = 'signal-box foul';
                 updateGuidanceText();
             } else if (state === 'ready') {
                 const reactionTime = Math.round(performance.now() - startTime);
@@ -213,7 +214,7 @@
                 attemptCount++;
                 lastResult = { ms: reactionTime, rankObj };
 
-                signalBox.className = 'signal-box signal-box--result';
+                signalBox.className = 'signal-box';
                 renderResultPanel(reactionTime, rankObj);
                 renderKijunTable(rankObj.rank);
 

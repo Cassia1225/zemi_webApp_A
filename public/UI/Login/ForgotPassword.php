@@ -26,7 +26,7 @@ page_header('パスワードの再設定');
     <?= csrf_field() ?>
     <label for="email">登録したメールアドレス</label>
     <input type="email" id="email" name="email" autocomplete="username" required autofocus>
-    <button type="submit">再設定メールを送る</button>
+    <button type="submit" class="primary">再設定メールを送る</button>
 </form>
 <p class="links"><a href="/UI/Login/Login.php">ログイン画面へ戻る</a></p>
 <?php

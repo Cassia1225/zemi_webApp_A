@@ -3,19 +3,19 @@
 ------------------------------------------------------------- */
 const breathingPatterns = {
     mindfulness: [
-        { label: "自然に吸う", duration: 5, scale: 1.5, color: "#e6e8df" },
-        { label: "自然に吐く", duration: 6, scale: 1.0, color: "#ecece6" }
+        { label: "自然に吸う", duration: 5, scale: 1.5 },
+        { label: "自然に吐く", duration: 6, scale: 1.0 }
     ],
     box: [
-        { label: "鼻から吸う", duration: 4, scale: 1.8, color: "#e3e5dc" },
-        { label: "息を止める", duration: 4, scale: 1.8, color: "#dcded4" },
-        { label: "口から吐く", duration: 4, scale: 1.0, color: "#ecece6" },
-        { label: "息を止める", duration: 4, scale: 1.0, color: "#ecece6" }
+        { label: "鼻から吸う", duration: 4, scale: 1.8 },
+        { label: "息を止める", duration: 4, scale: 1.8 },
+        { label: "口から吐く", duration: 4, scale: 1.0 },
+        { label: "息を止める", duration: 4, scale: 1.0 }
     ],
     "478": [
-        { label: "鼻から吸う", duration: 4, scale: 1.8, color: "#e3e5dc" },
-        { label: "息を止める", duration: 7, scale: 1.8, color: "#dcded4" },
-        { label: "ゆっくり吐く", duration: 8, scale: 1.0, color: "#ecece6" }
+        { label: "鼻から吸う", duration: 4, scale: 1.8 },
+        { label: "息を止める", duration: 7, scale: 1.8 },
+        { label: "ゆっくり吐く", duration: 8, scale: 1.0 }
     ]
 };
 
@@ -101,8 +101,8 @@ function setDuration(minutes, btnElement) {
     remainingSeconds = totalSeconds;
     updateRemainingDisplay();
 
-    document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
-    if (btnElement) btnElement.classList.add('active');
+    document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('on'));
+    if (btnElement) btnElement.classList.add('on');
 }
 
 function runBreathingPhase() {
@@ -119,7 +119,6 @@ function runBreathingPhase() {
     guideText.textContent = phase.label;
     circle.style.transitionDuration = `${phase.duration}s`;
     circle.style.transform = `scale(${phase.scale})`;
-    circle.style.backgroundColor = phase.color;
 
     let phaseSec = phase.duration;
     phaseTimerEl.textContent = mode === 'mindfulness' ? "" : phaseSec;
@@ -204,7 +203,6 @@ function resetMeditation() {
 
     circle.style.transitionDuration = "0.4s";
     circle.style.transform = "scale(1)";
-    circle.style.backgroundColor = "#ecece6";
 }
 
 function finishMeditation() {

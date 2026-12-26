@@ -1,65 +1,51 @@
-/* データ転送の画面だけで使う。色・ボタン・入力欄は /css/parts.css */
+/* データ転送。色と部品は /css/theme.css と /css/parts.css */
+@import url("/css/parts.css?v=5");
 
-/* 左で預け、右の上に写真、右の下に預けたもの。左は、右を下へ動かしても残る */
-main { display: grid; grid-template-columns: minmax(320px, 38%) minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
-main::before { content: ""; grid-area: 1 / 2; height: clamp(150px, 30vh, 260px); background: var(--photo) center 60% / cover; }
-.panel {
-    grid-area: 1 / 1 / 3; position: sticky; top: 0; display: flex; flex-direction: column;
-    height: 100vh; min-height: 540px; padding: 32px clamp(20px, 3.4vw, 36px) 20px; border-right: 1px solid var(--line);
-}
-.box { grid-area: 2 / 2; padding: 26px clamp(20px, 3.8vw, 40px) 48px; }
-main:has(#received-item[hidden])::before { grid-row: 1 / 3; height: 100%; }
+/* 左で預け、右に預けたもの。左は、右を下へ動かしても残る */
+main { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 20px 16px; min-height: 100vh; padding: 28px 32px 32px; }
+h1 { grid-column: 1 / -1; }
+h2 { font-size: 22px; }
+.form { position: sticky; top: 16px; height: calc(100vh - 32px); min-height: 460px; max-height: 760px; }
+.form, .form form, #save-fields, #text-fields, #file-fields { display: flex; flex-direction: column; gap: 16px; }
+.form form, #save-fields, #text-fields, #file-fields { flex: 1; min-height: 0; }
+.box { align-self: stretch; }
 
-.panel form, #save-fields, #text-fields, #file-fields { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 #transfer-text { flex: 1; resize: none; }
-.go { width: 100%; min-height: 60px; margin-top: 16px; font-size: 18px; }
-.other { margin: 8px 0 0; font-size: 15px; }
-
-/* 文章／ファイル。選んだ方に赤い線を引く */
-.kinds { display: flex; gap: 24px; margin: 14px 0 12px; }
-.kinds label { position: relative; padding: 9px 2px 7px; border-bottom: 3px solid transparent; color: var(--sub); font-size: 17px; cursor: pointer; }
-.kinds label:hover { color: var(--ink); }
-.kinds label:has(:checked) { border-color: var(--link); color: var(--ink); font-weight: 700; }
-.kinds input { position: absolute; opacity: 0; }
+.go { width: 100%; min-height: 50px; font-size: 17px; }
 
 /* ファイル欄そのものを広げて、ドラッグで置ける場所にする */
-#transfer-file { flex: 1; min-height: 140px; padding: 24px; border: 2px dashed var(--edge); border-radius: 18px; cursor: pointer; }
-#transfer-file:hover { border-color: var(--link); background: var(--link-soft); }
-#transfer-file::file-selector-button { display: block; min-height: 48px; margin: 0 0 14px; padding: 8px 16px; border: 0; border-radius: 14px; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font: inherit; font-weight: 700; cursor: pointer; }
-#file-hint { margin-top: 8px; }
+#transfer-file { flex: 1; min-height: 140px; padding: 24px; border-style: dashed; cursor: pointer; }
+#transfer-file:hover { border-color: var(--sky); }
+#transfer-file::file-selector-button { display: block; min-height: 44px; margin-bottom: 14px; padding: 8px 18px; border: 1px solid var(--rim); border-radius: var(--radius-s); background: var(--soft); color: var(--text); font: 700 15px/1.4 var(--font); cursor: pointer; }
 
-/* お知らせは写真に重ねる。一覧を下へ動かしていても見える */
-#transfer-message { position: fixed; top: 0; right: 0; left: max(320px, 38%); z-index: 1; margin: 0; padding: 14px clamp(20px, 3.8vw, 40px); background: var(--ink); color: #FFF; white-space: pre-line; }
+/* お知らせ。一覧を下へ動かしていても見える */
+#transfer-message { position: fixed; top: 16px; right: 32px; left: 32px; z-index: 1; padding: 12px 18px; border: 1px solid var(--rim); border-radius: var(--radius-s); background: var(--solid); white-space: pre-line; }
 
-.items { margin: 0; padding: 0; list-style: none; }
 .items > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .items > li > :first-child { flex: 1 1 220px; min-width: 0; }
 strong { font-size: 17px; overflow-wrap: anywhere; }
-.sharing { margin-left: 10px; color: var(--link); font-size: 14px; white-space: nowrap; }
-details summary { width: fit-content; padding: 8px 0; color: var(--link); font-size: 14px; cursor: pointer; }
-details p { max-height: 40vh; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sharing { margin-left: 10px; color: var(--sky); font-size: 14px; white-space: nowrap; }
+details summary { width: fit-content; padding: 8px 0; color: var(--link); font-size: 15px; cursor: pointer; }
+details p { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.actions button { font-size: 15px; }
-.actions .secondary { padding-inline: 14px; }
 
 /* 受け取る側。コードは読み間違えないよう大きく出す */
-#receive-form { flex: none; margin-top: 24px; }
+#receive-form { flex: none; }
 #receive-code, #share-code { font: 700 26px/1.3 Consolas, Menlo, ui-monospace, monospace; letter-spacing: .06em; }
-#receive-code { min-height: 68px; margin: 4px 0 8px; }
+#receive-code { min-height: 64px; }
 #received-item > button { margin-top: 16px; }
 
-dialog { width: min(420px, calc(100% - 28px)); margin: auto; padding: 28px; border: 0; border-radius: 24px; background: #FFF; color: var(--ink); }
-dialog::backdrop { background: rgb(0 0 0 / .6); }
-#share-code { margin: 6px 0; padding: 0; border: 0; font-size: clamp(22px, 8vw, 34px); }
-#share-qr { display: block; margin: 16px 0; }
+dialog { width: min(420px, calc(100% - 28px)); margin: auto; padding: 28px; border: 1px solid var(--rim); border-radius: var(--radius); background: var(--solid); color: var(--text); }
+dialog::backdrop { background: rgb(15 23 42 / .6); }
+#share-code { margin: 6px 0; padding: 0; border: 0; background: none; font-size: clamp(22px, 8vw, 34px); }
+#share-qr { display: block; margin: 16px 0; border-radius: var(--radius-s); }
 dialog .actions { margin-top: 16px; }
 
-@media (max-width: 760px) {
-    main { display: block; min-height: 0; }
-    main::before { display: block; height: 96px; }
-    main:has(#received-item[hidden])::before { height: 96px; }
-    .panel { position: static; height: auto; min-height: 0; padding-top: 24px; border: 0; }
-    .box { padding-top: 16px; }
-    #transfer-message { left: 0; }
+@media (max-width: 800px) {
+    main { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-height: 0; padding: 20px 14px; }
+    h1 { padding: 0 4px; }
+    .form { position: static; height: auto; min-height: 0; }
+    .form .segments { width: 100%; }
+    #transfer-text, #transfer-file { flex: none; height: 230px; }
+    #transfer-message { right: 14px; left: 14px; }
 }
