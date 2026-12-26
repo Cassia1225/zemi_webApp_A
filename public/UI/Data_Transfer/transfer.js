@@ -15,7 +15,7 @@ function expiration(value) {
   return `${left}（${expiryFormat.format(new Date(value))}まで）`;
 }
 
-function button(label, action, style = 'secondary') {
+function button(label, action, style = '') {
   const element = document.createElement('button');
   element.type = 'button';
   element.className = style;

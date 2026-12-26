@@ -30,7 +30,7 @@ page_header('メールを確認してください');
 <p><?= h($email) ?> に確認メールを送りました。メール内のリンクを開いて手続きを進めてください。</p>
 <form method="post">
     <?= csrf_field() ?>
-    <button type="submit">確認メールを再送する</button>
+    <button type="submit" class="primary">確認メールを再送する</button>
 </form>
 <p class="links"><a href="/UI/Login/Login.php">ログイン画面へ戻る</a></p>
 <?php

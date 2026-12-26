@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>マインドフルネス瞑想 -relax-</title>
-    <link rel="stylesheet" href="../../css/meditation.css?v=3">
+    <link rel="stylesheet" href="/css/meditation.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
 
@@ -15,7 +16,7 @@
 
     <main>
         <!-- 1. マインドフルネス瞑想のやり方（折りたたみ式） -->
-        <section class="howto-section">
+        <section class="panel">
             <details>
                 <summary>はじめての方へ：マインドフルネス瞑想のやり方（3ステップ）</summary>
                 <div class="howto-content">
@@ -68,10 +69,8 @@
             </details>
         </section>
 
-        <hr>
-
         <!-- 2. 設定エリア -->
-        <section class="controls">
+        <section class="panel controls">
             <div class="control-group">
                 <label for="breathing-mode">ガイドモード：</label>
                 <select id="breathing-mode">
@@ -83,19 +82,19 @@
 
             <div class="control-group">
                 <span>時間：</span>
-                <button type="button" class="time-btn active" onclick="setDuration(1, this)">1分</button>
-                <button type="button" class="time-btn" onclick="setDuration(3, this)">3分</button>
-                <button type="button" class="time-btn" onclick="setDuration(5, this)">5分</button>
+                <div class="segments">
+                    <button type="button" class="time-btn on" onclick="setDuration(1, this)">1分</button>
+                    <button type="button" class="time-btn" onclick="setDuration(3, this)">3分</button>
+                    <button type="button" class="time-btn" onclick="setDuration(5, this)">5分</button>
+                </div>
                 <label class="sound-toggle">
                     <input type="checkbox" id="sound-enabled" checked> ベル音あり
                 </label>
             </div>
         </section>
 
-        <hr>
-
         <!-- 3. 瞑想実施サポートエリア -->
-        <section class="breathing-area">
+        <section class="panel breathing-area">
             <div class="circle-container">
                 <div id="breathing-circle" class="circle"></div>
                 <div class="guide-overlay">
@@ -114,19 +113,15 @@
             </div>
 
             <div class="action-buttons">
-                <button id="start-btn" type="button" onclick="toggleMeditation()">瞑想をはじめる</button>
+                <button id="start-btn" type="button" class="primary" onclick="toggleMeditation()">瞑想をはじめる</button>
                 <button id="reset-btn" type="button" onclick="resetMeditation()">リセット</button>
             </div>
         </section>
 
-        <hr>
-
         <!-- 4. ナビゲーション -->
-        <nav class="nav-links">
-            <a href="relax.html">← 休憩ページへ戻る</a>
-        </nav>
+        <a class="button on-photo" href="relax.html">← 休憩ページへ戻る</a>
     </main>
 
-    <script src="meditation.js"></script>
+    <script src="meditation.js?v=2"></script>
 </body>
 </html>

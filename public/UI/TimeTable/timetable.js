@@ -14,7 +14,7 @@ const openModal = id => $(id).classList.add('open');
 const closeModal = id => $(id).classList.remove('open');
 /** 選択肢ボタン(チップ)を並べる。items = [[表示, 選択中か, onclick], ...] */
 const chips = items => items.map(([label, on, click]) =>
-  `<button type="button" class="chip${on ? ' on' : ''}" onclick="${click}">${label}</button>`).join('');
+  `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${on}" onclick="${click}">${label}</button>`).join('');
 
 const KEY = 'timetable:data';
 const DAYS = [...'月火水木金土'];
@@ -30,7 +30,6 @@ const isDark = bg => {
   const n = parseInt(bg.slice(1), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
 };
-const zebra = r => (r % 2 ? 'row-odd' : 'row-even');
 /** 年度は4月始まり(2026/4〜2027/3 = 2026年度) */
 const fiscalYear = (d = new Date()) => (d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1);
 
@@ -195,16 +194,13 @@ function render() {
   renderHeader();
   renderGrid();
 }
-/** タイトル・矢印・年度メニュー・削除ボタンの状態を更新 */
+/** 年度メニュー・Qの切り替え・削除ボタンの状態を更新 */
 function renderHeader() {
   const { year, name } = current();
-  const list = quartersOf(year);
-  const index = list.indexOf(current());
-  $('appTitle').textContent = name;
-  $('prevBtn').disabled = index === 0;
-  $('nextBtn').disabled = index === list.length - 1;
+  $('quarterTabs').innerHTML = quartersOf(year).map(p =>
+    `<button type="button" class="${p.name === name ? 'on' : ''}" aria-pressed="${p.name === name}" onclick="showPattern('${p.id}')">${p.name}</button>`).join('');
   // 年度メニュー(各年度 [≡ 名前 ✎] / 年度を追加 / この年度を削除)
-  $('yearBtn').textContent = `${yearLabel(year)} ▾`;
+  $('yearBtn').textContent = yearLabel(year);
   $('yearMenu').innerHTML = years().map(y => `
     <div class="year-item${y === year ? ' on' : ''}" data-year="${y}" onclick="changeYear('${y}')">
       <span class="year-handle" aria-label="ドラッグして並べ替え"
@@ -221,33 +217,36 @@ function renderHeader() {
     ? `選択した講義を<wbr>削除(${selected.size}件)`
     : '講義をタップして<wbr>削除する';
 }
-/** 表(曜日見出し + 時限ごとの行)を組み立てる */
-function renderGrid() {
-  const today = new Date().getDay() - 1;
+/** 曜日の見出しと、時限ごとの行を並べた表。cell(曜日, 時限) が1コマの HTML を返す */
+function gridHtml(cell, today = -1) {
   const head = DAYS.map((d, i) => `<div class="day-head${i === today ? ' today' : ''}">${d}</div>`).join('');
-  const rows = PERIODS.map((p, r) => `
-    <div class="period-cell ${zebra(r)}">
-      <div class="p-label">${p.label}</div>
-      <div class="p-time">${p.time}</div>
-    </div>${DAYS.map(day => renderCell(day, p.id, zebra(r))).join('')}`).join('');
-  $('gridScroll').innerHTML = `<div class="grid" id="grid"><div class="corner"></div>${head}${rows}</div>`;
-  // スマホで表が横に長いときは、最初に今日の列を見せる
+  const rows = PERIODS.map(p => `
+    <div class="period">
+      <b>${p.label}</b>
+      <span>${p.time}</span>
+    </div>${DAYS.map(day => cell(day, p.id)).join('')}`).join('');
+  return `<div class="grid"><div class="corner"></div>${head}${rows}</div>`;
+}
+/** 講義の色の板(名前と場所) */
+function courseHtml(c) {
+  const bg = bgOf(c);
+  return `<div class="course${isDark(bg) ? ' on-dark' : ''}" style="background:${bg}">
+      <div class="c-name">${esc(c.name)}</div>${c.room ? `<div class="c-room">${esc(c.room)}</div>` : ''}
+    </div>`;
+}
+function renderGrid() {
   const box = $('gridScroll');
+  box.innerHTML = gridHtml((day, period) => {
+    const c = findCourse(day, period);
+    return `<div class="cell${selected.has(c?.id) ? ' selected' : ''}" onclick="tapCell('${day}', ${period})">${c ? courseHtml(c) : ''}</div>`;
+  }, new Date().getDay() - 1);
+  // スマホで表が横に長いときは、最初に今日の列を見せる
   const todayHead = box.querySelector('.day-head.today');
   if (todayHead && !box.dataset.shown && box.scrollWidth > box.clientWidth) {
     box.dataset.shown = '1';
-    box.scrollLeft = todayHead.offsetLeft - box.querySelector('.corner').offsetWidth;
+    const corner = box.querySelector('.corner');
+    box.scrollLeft = todayHead.offsetLeft - corner.offsetLeft - corner.offsetWidth;
   }
-}
-/** 1コマ(講義があれば色と名前・場所を表示) */
-function renderCell(day, periodId, zebraClass) {
-  const c = findCourse(day, periodId);
-  const cls = `cell ${zebraClass}${selected.has(c?.id) ? ' selected-for-delete' : ''}`;
-  const attrs = `class="${cls}" onclick="tapCell('${day}', ${periodId})"`;
-  if (!c) return `<div ${attrs}></div>`;
-  const room = c.room ? `<div class="c-room">${esc(c.room)}</div>` : '';
-  const bg = bgOf(c);
-  return `<div class="${cls}${isDark(bg) ? ' on-dark' : ''}" onclick="tapCell('${day}', ${periodId})" style="background:${bg}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
 }
 /** コマをタップ:削除モードなら選択の切り替え、通常なら詳細 or 新規登録 */
 function tapCell(day, period) {
@@ -274,12 +273,14 @@ function deleteSelected() {
   deleteCourses(ids);
 }
 
-/* ===== 時間割の切り替え(矢印・矢印キー・スワイプ。移動は同じ年度の中だけ) ===== */
+/* ===== 時間割の切り替え(1Q〜4Qのボタン・矢印キー・スワイプ。移動は同じ年度の中だけ) ===== */
 function step(dir) {
   const list = quartersOf(current().year);
   const next = list[list.indexOf(current()) + dir];
-  if (!next) return;
-  activeId = next.id;
+  if (next) showPattern(next.id);
+}
+function showPattern(id) {
+  activeId = id;
   selected.clear();
   render();
 }
@@ -431,7 +432,7 @@ function renderSlots() {
       <select onchange="draft.slots[${i}].day = this.value">${options(DAYS.map(d => [d, d]), v => v === s.day)}</select>
       <select onchange="draft.slots[${i}].period = +this.value">${options(PERIODS.map(p => [p.id, p.label]), v => v === s.period)}</select>
       ${draft.slots.length > 1
-        ? `<button class="removeSlotBtn" aria-label="このコマを削除" onclick="draft.slots.splice(${i}, 1); renderSlots()">×</button>`
+        ? `<button type="button" class="icon" aria-label="このコマを削除" onclick="draft.slots.splice(${i}, 1); renderSlots()">×</button>`
         : ''}
     </div>`).join('');
 }
@@ -500,7 +501,7 @@ function openForm(c, day = DAYS[0], period = 1) {
   const sameCount = c ? countSameName(c.name, c.id) : 0;
   $('fSyncNote').textContent = `同名の講義:${sameCount}件`;
   setVisible('fSyncNote', sameCount > 0);
-  setVisible('deleteBtn', !!c, 'inline-block');
+  setVisible('deleteBtn', !!c, 'inline-flex');
   $('modalTitle').textContent = c ? '講義を編集' : '講義を登録';
   renderQs();
   renderSlots();
@@ -628,7 +629,7 @@ async function refreshExchange() {
     renderSent();
   } catch (error) {
     // どのタブを開いていても気づけるよう、3つのタブすべてに出す
-    const message = `<p class="share-empty error">共有の読み込みに失敗しました。${esc(error.message)}</p>`;
+    const message = `<p class="form-error">共有の読み込みに失敗しました。${esc(error.message)}</p>`;
     $('receiveContent').innerHTML = message;
     $('sentContent').innerHTML = message;
     setSendMsg(`共有の読み込みに失敗しました。${error.message}`);
@@ -658,7 +659,7 @@ async function copyMyId(btn) {
 /* ----- 送信タブ ----- */
 function setSendMsg(text, ok) {
   $('sendMsg').textContent = text;
-  $('sendMsg').className = 'send-msg' + (text ? (ok ? ' ok' : ' err') : '');
+  $('sendMsg').className = ok ? 'send-msg' : 'send-msg form-error';
 }
 /** 送る時間割の選択欄:年度ごとの行に、1Q〜4Q のチップを並べる(年度ごとに別のQを選べる) */
 function renderSendPicks() {
@@ -702,11 +703,11 @@ function renderContactList() {
              onchange="toggleContactDraft('${esc(c.shareId)}', this.checked)">
       <div class="contact-name">
         <div class="receive-sender">${esc(c.name)}</div>
-        <div class="receive-date">${esc(c.shareId)}</div>
+        <div class="hint">${esc(c.shareId)}</div>
       </div>
-      <button type="button" class="removeSlotBtn" aria-label="この相手を一覧から削除"
+      <button type="button" class="icon" aria-label="この相手を一覧から削除"
               onclick="event.preventDefault(); removeContact('${esc(c.shareId)}')">×</button>
-    </label>`).join('') || '<p class="share-empty">登録された相手はいません</p>';
+    </label>`).join('') || '<p class="hint">登録された相手はいません</p>';
 }
 function toggleContactDraft(id, on) {
   on ? contactDraft.add(id) : contactDraft.delete(id);
@@ -768,33 +769,33 @@ function renderInbox() {
   inboxView = null;
   $('receiveContent').innerHTML = inbox.length
     ? `<div class="receive-list">${inbox.map((m, i) => `
-        <div class="receive-item" onclick="openInbox(${i})">
+        <div class="receive-item clickable" onclick="openInbox(${i})">
           <div>
-            <div class="receive-sender">👤 ${esc(m.name)}</div>
-            <div class="receive-date">${esc(itemYearLabel(m))} ・ ${m.quarters.map(q => `${q.quarter}Q`).join(' ')}</div>
+            <div class="receive-sender">${esc(m.name)}</div>
+            <div class="hint">${esc(itemYearLabel(m))} ・ ${m.quarters.map(q => `${q.quarter}Q`).join(' ')}</div>
           </div>
           <div class="receive-side">
-            <div class="receive-date">${dateText(m.sent)} ・ あと${daysLeft(m.expires)}日</div>
-            <button type="button" class="btn-mini" onclick="event.stopPropagation(); deleteShare('inbox', ${i})">削除</button>
+            <div class="hint">${dateText(m.sent)} ・ あと${daysLeft(m.expires)}日</div>
+            <button type="button" class="danger" onclick="event.stopPropagation(); deleteShare('inbox', ${i})">削除</button>
           </div>
         </div>`).join('')}</div>`
-    : '<p class="share-empty">受信した時間割はありません</p>';
+    : '<p class="hint">受信した時間割はありません</p>';
 }
 /* ----- 送信済みタブ(取り消し用) ----- */
 function renderSent() {
   $('sentContent').innerHTML = sentList.length
     ? `<div class="receive-list">${sentList.map((m, i) => `
-        <div class="receive-item" style="cursor:default">
+        <div class="receive-item">
           <div>
             <div class="receive-sender">→ ${esc(m.name)}</div>
-            <div class="receive-date">${esc(itemYearLabel(m))} ・ ${m.quarters.map(q => `${q.quarter}Q`).join(' ')}</div>
+            <div class="hint">${esc(itemYearLabel(m))} ・ ${m.quarters.map(q => `${q.quarter}Q`).join(' ')}</div>
           </div>
           <div class="receive-side">
-            <div class="receive-date">${dateText(m.sent)} ・ あと${daysLeft(m.expires)}日</div>
-            <button type="button" class="btn-mini" onclick="deleteShare('sent', ${i})">取り消す</button>
+            <div class="hint">${dateText(m.sent)} ・ あと${daysLeft(m.expires)}日</div>
+            <button type="button" class="danger" onclick="deleteShare('sent', ${i})">取り消す</button>
           </div>
         </div>`).join('')}</div>`
-    : '<p class="share-empty">送信した時間割はありません</p>';
+    : '<p class="hint">送信した時間割はありません</p>';
 }
 /** 受信の削除・送信の取り消し(どちらも、相手側の画面からも消える) */
 async function deleteShare(box, i) {
@@ -842,23 +843,23 @@ function renderInboxView() {
   const itemsOfSender = sameSenderItems();
   const yi = itemsOfSender.indexOf(inboxView.index);
   const qi = m.quarters.indexOf(q);
-  const pill = (label, enabled, click, text) =>
-    `<button type="button" class="nav-pill" aria-label="${label}" onclick="${click}"${enabled ? '' : ' disabled'}>${text}</button>`;
+  const arrow = (label, enabled, click, text) =>
+    `<button type="button" class="icon" aria-label="${label}" onclick="${click}"${enabled ? '' : ' disabled'}>${text}</button>`;
   $('receiveContent').innerHTML = `
-    <button class="btn btn-ghost" style="margin-bottom:10px;" onclick="renderInbox()">← 受信一覧に戻る</button>
-    <div class="receive-sender" style="font-size:16px;">${esc(m.name)} さんの時間割</div>
+    <button type="button" onclick="renderInbox()">← 受信一覧に戻る</button>
+    <h2 class="receive-title">${esc(m.name)} さんの時間割</h2>
     <div class="share-nav">
-      ${pill('前の年度', yi > 0, 'moveInboxYear(-1)', '▲')}
+      ${arrow('前の年度', yi > 0, 'moveInboxYear(-1)', '▲')}
       <span class="share-nav-label">${esc(itemYearLabel(m))}</span>
-      ${pill('次の年度', yi < itemsOfSender.length - 1, 'moveInboxYear(1)', '▼')}
+      ${arrow('次の年度', yi < itemsOfSender.length - 1, 'moveInboxYear(1)', '▼')}
       <span class="share-nav-gap"></span>
-      ${pill('前のQ', qi > 0, 'moveInboxQuarter(-1)', '＜')}
+      ${arrow('前のQ', qi > 0, 'moveInboxQuarter(-1)', '＜')}
       <span class="share-nav-label">${q.quarter}Q</span>
-      ${pill('次のQ', qi < m.quarters.length - 1, 'moveInboxQuarter(1)', '＞')}
+      ${arrow('次のQ', qi < m.quarters.length - 1, 'moveInboxQuarter(1)', '＞')}
     </div>
     <div class="chips">${chips(m.quarters.map(x => [`${x.quarter}Q`, x === q, `showInboxQ(${x.quarter})`]))}</div>
-    <div style="margin-top:12px;">${previewGridHtml(q.courses, true)}</div>
-    <p class="share-hint">← → キーでQ、↑ ↓ キーで年度を移動できます。講義をタップすると詳細が出ます</p>`;
+    <div class="preview">${previewGridHtml(q.courses)}</div>
+    <p class="hint">← → キーでQ、↑ ↓ キーで年度を移動できます。講義をタップすると詳細が出ます</p>`;
 }
 // 受信した時間割を開いているときの矢印キー(モーダルが開いている間はメインの表のキー操作は止まっている)
 document.addEventListener('keydown', e => {
@@ -888,20 +889,13 @@ function openShareCourse(day, period) {
   $('shareCourseFrom').textContent = `${m.name} さん・${itemYearLabel(m)} ${q.quarter}Q`;
   openModal('shareCourseOverlay');
 }
-/** 表の読み取り専用プレビュー(.preview-grid を使用)。list は共有で届いた講義 [{ day: 1〜6, period, name, room, color }] */
-function previewGridHtml(list, tappable = false) {
-  const head = DAYS.map(d => `<div class="p-day-head">${d}</div>`).join('');
-  const rows = PERIODS.map((p, r) => {
-    const cells = DAYS.map((day, d) => {
-      const c = list.find(x => x.day === d + 1 && x.period === p.id);
-      if (!c) return `<div class="p-cell ${zebra(r)}"></div>`;
-      const room = c.room ? `<div class="c-room">${esc(c.room)}</div>` : '';
-      const tap = tappable ? ` onclick="openShareCourse(${c.day}, ${c.period})"` : '';
-      return `<div class="p-cell ${zebra(r)}${isDark(bgOf(c)) ? ' on-dark' : ''}"${tap} style="background:${bgOf(c)}"><div class="c-name">${esc(c.name)}</div>${room}</div>`;
-    }).join('');
-    return `<div class="p-period-cell ${zebra(r)}"><div class="p-label">${p.label}</div></div>${cells}`;
-  }).join('');
-  return `<div class="preview-grid-wrapper"><div class="preview-grid"><div class="corner"></div>${head}${rows}</div></div>`;
+/** 共有で届いた講義 [{ day: 1〜6, period, name, room, color }] の表(見るだけ) */
+function previewGridHtml(list) {
+  return gridHtml((day, period) => {
+    const d = DAYS.indexOf(day) + 1;
+    const c = list.find(x => x.day === d && x.period === period);
+    return c ? `<div class="cell" onclick="openShareCourse(${d}, ${period})">${courseHtml(c)}</div>` : '<div class="cell empty"></div>';
+  });
 }
 
 /* ===== 起動 ===== */

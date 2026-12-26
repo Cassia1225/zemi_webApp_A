@@ -49,7 +49,7 @@ if (find_valid_token('email_verification_tokens', $token) !== null) {
         <input type="hidden" name="token" value="<?= h($token) ?>">
         <label for="password">登録したときのパスワード</label>
         <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
-        <button type="submit">確認する</button>
+        <button type="submit" class="primary">確認する</button>
     </form>
     <p>登録した覚えがない場合は、この画面を閉じてください。</p>
     <?php

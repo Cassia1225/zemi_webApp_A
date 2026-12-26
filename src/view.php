@@ -46,8 +46,8 @@ function flash(string $message): void
     $_SESSION['flash'] = $message;
 }
 
-/** $css は、その画面だけで使う CSS の URL */
-function page_header(string $title, ?string $css = null): void
+/** $css は、その画面の CSS の URL。指定しなければログイン画面の形になる */
+function page_header(string $title, string $css = '/css/Login.css?v=4'): void
 {
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
@@ -58,13 +58,11 @@ function page_header(string $title, ?string $css = null): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= h($title) ?> | 学生サポートアプリ</title>
-    <link rel="stylesheet" href="/css/Login.css?v=3">
-    <?php if ($css !== null): ?>
-        <link rel="stylesheet" href="<?= h($css) ?>">
-    <?php endif; ?>
+    <link rel="stylesheet" href="<?= h($css) ?>">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
-<main class="auth-card">
+<main>
     <p class="app-name">学生サポートアプリ</p>
     <h1><?= h($title) ?></h1>
     <?php if ($flash !== null): ?>

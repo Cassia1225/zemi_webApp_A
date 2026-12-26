@@ -1,427 +1,86 @@
-@import url("./theme.css?v=2");
+/* ミニゲームの選択、Hit and Blow、反射神経テスト（タイピングは assets/typing_assets/style.css） */
+@import url("./parts.css?v=5");
 
-/* =========================================
-   1. 全ミニゲーム共通ベース
-   ========================================= */
-* {
-    box-sizing: border-box;
-}
-
-body {
-    font-family: var(--font);
-    background-color: #fff;
-    color: var(--ink);
-    text-align: center;
-    margin: 0;
-    padding: 20px;
+:root {
+    --wait: #C53030;    /* 赤：待つ、Hit */
+    --go: #277749;      /* 緑：押す */
+    --caution: #975A16; /* 黄土色：フライング、Blow */
 }
 
-.container {
-    max-width: 540px;
-    margin: 30px auto;
-    background: #fff;
-    padding: 36px 28px;
-    border-radius: 12px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-}
+body { padding: 28px 16px 32px; text-align: center; }
+.container { width: min(540px, 100%); margin: 0 auto; }
+.container:not(.panel) { width: min(960px, 100%); }
+.container--desc { width: min(640px, 100%); }
+.container--play { width: min(960px, 100%); }
+.panel h1 { color: var(--text); }
+.desc, .desc-text { margin: 4px 0 22px; color: var(--sub); }
+.container:not(.panel) > .desc { color: var(--ink-sub); }
 
-.container--desc { max-width: 600px; }
-.container--play { max-width: 960px; }
+/* ゲームを選ぶ画面 */
+.game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.game-grid a { color: var(--sub); text-decoration: none; }
+.game-grid a:hover { border-color: var(--sky); }
+.game-grid h2 { margin-bottom: 8px; color: var(--text); font-size: 20px; }
 
-h1 {
-    color: var(--link);
-    margin: 0 0 12px 0;
-    font-size: 1.7rem;
-}
+/* 2つのゲームで使うもの */
+.start-btn { min-height: 50px; min-width: 200px; font-size: 17px; }
+.back-link { display: block; margin-top: 20px; }
+.description { display: grid; gap: 12px; margin: 14px 0 22px; text-align: left; }
+.diagram-box, .history-board { margin-bottom: 22px; padding: 18px; border-radius: var(--radius-s); background: var(--field); text-align: left; }
+.diagram-title, .diagram-note { font-weight: 700; text-align: center; }
+.diagram-title { margin-bottom: 14px; }
+.diagram-note { margin-top: 14px; color: var(--sky); }
+.explanation-list { display: grid; gap: 10px; }
+.badge, .rank-badge { display: inline-block; min-width: 36px; padding: 2px 8px; border-radius: 4px; color: #FFF; font-size: 14px; font-weight: 700; text-align: center; }
+.badge { margin-right: 6px; }
+.history-board { min-height: 120px; }
+.history-board h3 { padding-bottom: 6px; border-bottom: 1px solid var(--rim); font-size: 16px; }
+.history-list { max-height: 390px; padding-right: 6px; overflow-y: auto; }
+.history-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.history-right { display: flex; align-items: center; gap: 8px; }
 
-.desc-text,
-p.desc {
-    color: var(--sub);
-    margin: 0 0 22px 0;
-    font-size: 0.95rem;
-    line-height: 1.5;
-}
+/* Hit and Blow */
+.number-row, .input-group, .step-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 18px; }
+.num-box { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--edge); border-radius: 6px; font-size: 20px; font-weight: 700; }
+.num-box.hit { border-color: var(--wait); background: var(--wait); }
+.num-box.blow { border-color: var(--caution); background: var(--caution); }
+.input-group .guess-input { width: 60px; height: 60px; padding: 0; font-size: 28px; text-align: center; appearance: textfield; }
+.input-group + .start-btn { margin-bottom: 24px; }
 
-/* 説明文・図解エリア共通 */
-.description {
-    text-align: left;
-    line-height: 1.6;
-    color: #3B484D;
-    margin-bottom: 25px;
-}
-.description p {
-    margin-bottom: 14px;
-}
+/* 反射神経テスト */
+.key-cap { display: inline-block; margin: 0 2px; padding: 0 8px; border: 1px solid var(--edge); border-bottom-width: 3px; border-radius: 5px; font-size: 14px; font-weight: 700; }
+.color-box { display: grid; place-items: center; width: 115px; height: 55px; border-radius: var(--radius-s); font-weight: 700; }
+.signal-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 210px; margin-bottom: 20px; padding: 20px; border-radius: var(--radius-s); background: var(--sky); color: var(--ink); cursor: pointer; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:is(.color-box, .badge, .signal-box):is(.wait, .hit) { background: var(--wait); color: #FFF; }
+:is(.color-box, .badge, .signal-box).go { background: var(--go); color: #FFF; }
+:is(.badge, .signal-box):is(.foul, .blow) { background: var(--caution); color: #FFF; }
+.signal-main { margin-bottom: 8px; font-size: 32px; font-weight: 700; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.result-rank { margin-bottom: 8px; padding: 4px 16px; border-radius: var(--radius-s); color: #FFF; font-size: 21px; font-weight: 700; }
+.best-score { margin-bottom: 20px; color: var(--sky); font-weight: 700; }
 
-.diagram-box {
-    background-color: #F1F6F7;
-    padding: 20px;
-    border-radius: 8px;
-    margin-bottom: 25px;
-    text-align: left;
-}
-.diagram-title {
-    font-weight: bold;
-    margin-bottom: 15px;
-    color: var(--ink);
-    text-align: center;
-}
+.kijun-section { margin-bottom: 24px; }
+.kijun-section :is(h2, h3) { margin-bottom: 10px; font-size: 17px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rim); border-radius: var(--radius-s); }
+.kijun-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+.kijun-table :is(th, td) { padding: 7px 9px; border-bottom: 1px solid var(--line); }
+.kijun-table th { background: var(--field); }
+.kijun-table tr:last-child td { border-bottom: 0; }
+.kijun-table .is-current { background: var(--sky); color: var(--ink); font-weight: 700; }
 
-.explanation-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    font-size: 0.95rem;
-}
-.explanation-list li {
-    margin-bottom: 10px;
-    line-height: 1.6;
-}
+/* 左に判定と履歴、右にランク基準表 */
+.play-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: start; gap: 24px; }
 
-/* プレイ履歴ボード共通 */
-.history-board {
-    margin-top: 25px;
-    margin-bottom: 25px;
-    text-align: left;
-    background: #F1F6F7;
-    padding: 18px;
-    border-radius: 8px;
-    min-height: 120px;
-}
-.history-board h3 {
-    margin: 0 0 12px 0;
-    color: #3B484D;
-    font-size: 1rem;
-    border-bottom: 2px solid #C3CDD0;
-    padding-bottom: 5px;
-}
-.history-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    max-height: 390px;   /* 約10件分の高さ（1行あたり約39px） */
-    overflow-y: auto;    /* 11件目以降は縦スクロール */
-    padding-right: 6px;  /* スクロールバーとランクバッジが重ならない余白 */
-}
-.history-list li {
-    padding: 8px 0;
-    border-bottom: 1px dashed #C3CDD0;
-    color: #3B484D;
-    font-size: 0.92rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-}
-.history-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-/* ボタン・リンク共通 */
-.start-btn,
-.submit-btn {
-    display: inline-block;
-    background-color: var(--link);
-    color: #fff;
-    border: none;
-    text-decoration: none;
-    padding: 12px 40px;
-    font-size: 1.1rem;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-    box-shadow: 0 4px 6px rgba(66, 153, 225, 0.2);
-    font-weight: bold;
-}
-.start-btn:hover,
-.submit-btn:hover {
-    background-color: #3182ce;
-}
-
-.back-link {
-    display: block;
-    margin-top: 25px;
-    color: var(--sub);
-    text-decoration: none;
-    font-size: 0.95rem;
-}
-.back-link:hover {
-    color: var(--ink);
-    text-decoration: underline;
-}
-
-/* バッジ共通 */
-.badge,
-.badge-hit,
-.badge-blow {
-    display: inline-block;
-    color: #fff;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 0.85rem;
-    font-weight: bold;
-    margin-right: 5px;
-}
-
-/* =========================================
-   2. Hit and Blow 専用スタイル
-   ========================================= */
-.number-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 15px;
-}
-.num-box {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: #fff;
-    border: 2px solid #C3CDD0;
-    border-radius: 6px;
-    font-size: 20px;
-    font-weight: bold;
-}
-.num-box.hit  { border-color: #f56565; color: #e53e3e; }
-.num-box.blow { border-color: #d69e2e; color: #b7791f; }
-.badge-hit    { background-color: #f56565; }
-.badge-blow   { background-color: #d69e2e; }
-
-.input-group {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-bottom: 25px;
-}
-.input-group input {
-    width: 60px;
-    height: 60px;
-    font-size: 28px;
-    text-align: center;
-    border: 2px solid #C3CDD0;
-    border-radius: 8px;
-    background-color: #F1F6F7;
-    color: var(--ink);
-    outline: none;
-    transition: border-color 0.2s;
-}
-.input-group input:focus {
-    border-color: var(--link);
-    background-color: #fff;
-}
-
-/* =========================================
-   3. 反射神経テスト 専用スタイル
-   ========================================= */
-.key-cap {
-    display: inline-block;
-    background: #fff;
-    border: 1px solid #C3CDD0;
-    border-bottom: 3px solid #a0aec0;
-    border-radius: 5px;
-    padding: 1px 8px;
-    font-size: 0.85rem;
-    font-weight: bold;
-    color: var(--ink);
-    margin: 0 2px;
-}
-
-.step-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-.color-box {
-    width: 115px;
-    height: 55px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 8px;
-    color: #fff;
-    font-weight: bold;
-    font-size: 0.95rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-.color-box--wait { background-color: #f56565; }
-.color-box--go   { background-color: #48bb78; }
-.arrow { font-size: 1.2rem; font-weight: bold; color: var(--sub); }
-
-.badge--wait { background-color: #f56565; }
-.badge--go   { background-color: #48bb78; }
-.badge--ng   { background-color: #d69e2e; }
-
-.signal-box {
-    min-height: 210px;
-    padding: 20px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    color: #fff;
-    font-weight: bold;
-    margin-bottom: 20px;
-    transition: background-color 0.08s;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    cursor: pointer;
-}
-.signal-box--idle    { background-color: var(--link); }
-.signal-box--waiting { background-color: #f56565; }
-.signal-box--ready   { background-color: #48bb78; }
-.signal-box--foul    { background-color: #d69e2e; }
-.signal-box--result  { background-color: var(--link); }
-
-.signal-main {
-    font-size: 2rem;
-    margin-bottom: 8px;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-}
-.signal-sub {
-    font-size: 0.95rem;
-    opacity: 0.95;
-    font-weight: normal;
-}
-
-.result-rank-pill {
-    display: inline-block;
-    padding: 4px 16px;
-    border-radius: 999px;
-    font-size: 1.3rem;
-    font-weight: bold;
-    color: #fff;
-    margin-bottom: 8px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-}
-.result-comment { font-size: 0.95rem; margin-bottom: 10px; }
-.best-score { font-size: 1rem; font-weight: bold; color: var(--link); margin-bottom: 20px; }
-
-/* ランク基準表 */
-.kijun-section {
-    text-align: left;
-    margin-bottom: 28px;
-}
-.kijun-section h2,
-.kijun-section h3 {
-    font-size: 1.05rem;
-    color: var(--link);
-    margin: 0 0 10px 0;
-    text-align: center;
-}
-
-.table-wrap {
-    overflow-x: auto;
-    border-radius: 8px;
-    border: 1px solid var(--link-soft);
-}
-.kijun-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.88rem;
-    background: #fff;
-}
-.kijun-table th,
-.kijun-table td {
-    padding: 7px 9px;
-    border-bottom: 1px solid #F1F6F7;
-    text-align: left;
-}
-.kijun-table th {
-    background-color: #F1F6F7;
-    color: #3B484D;
-    font-weight: bold;
-}
-.kijun-table tr:last-child td { border-bottom: none; }
-.kijun-table tr.is-current {
-    background-color: #fefcbf;
-    font-weight: bold;
-}
-
-.rank-badge {
-    display: inline-block;
-    min-width: 36px;
-    text-align: center;
-    padding: 2px 7px;
-    border-radius: 5px;
-    color: #fff;
-    font-weight: bold;
-    font-size: 0.8rem;
-}
-/* 2カラムレイアウト（PC・タブレット） */
-.play-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 28px;
-    align-items: start;
-}
-
-.play-main .history-board {
-    margin-bottom: 0;
-}
-
-.play-side .kijun-section {
-    margin-bottom: 0;
-}
-/* =========================================
-   4. レスポンシブ対応（スマホ・狭小ウィンドウ）
-   ========================================= */
-@media (max-width: 600px) {
-    body { padding: 12px; }
-    .container { margin: 12px auto; padding: 22px 14px; }
-    h1 { font-size: 1.38rem; }
-
-    .color-box { width: 95px; height: 48px; font-size: 0.85rem; }
-    .signal-box { min-height: 220px; padding: 16px; }
-    .signal-main { font-size: 1.65rem; }
-
-    .input-group { gap: 10px; }
-    .input-group input { width: 54px; height: 54px; font-size: 24px; }
-
-    .kijun-table { font-size: 0.8rem; }
-    .kijun-table th,
-    .kijun-table td { padding: 6px 5px; }
-
-    .start-btn,
-    .submit-btn { width: 100%; padding: 14px 20px; }
-}
-/* タブレット未満（767px以下）は縦1列に切り替え */
 @media (max-width: 767px) {
-    .play-layout {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-    }
+    .play-layout { grid-template-columns: minmax(0, 1fr); }
 }
-/* デバイス幅ごとのテキスト出し分け */
-.only-mobile,
-.only-tablet,
-.only-pc {
-    display: none;
-}
-
 @media (max-width: 600px) {
-    .only-mobile { display: inline; }
-}
-@media (min-width: 601px) and (max-width: 1024px) {
-    .only-tablet { display: inline; }
-}
-@media (min-width: 1025px) {
-    .only-pc { display: inline; }
+    body { padding: 20px 14px; }
+    .panel h1 { font-size: 24px; }
+    .start-btn { width: 100%; }
 }
 
-/* ボタンと角丸を、ほかの画面とそろえる（色と影は theme.css） */
-.container { border-radius: 24px; box-shadow: none; }
-.start-btn, .submit-btn { border-radius: 14px; background: var(--go-bg); box-shadow: var(--go-shadow); font-family: inherit; }
-.start-btn:hover, .submit-btn:hover { background: var(--go-dark); }
-.diagram-box, .history-board, .signal-box, .table-wrap { border-radius: 16px; }
-.input-group input { font-family: inherit; border-radius: 14px; }
-:is(a, button, input):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* 画面の幅で、操作の説明を出し分ける */
+.only-mobile, .only-tablet, .only-pc { display: none; }
+@media (max-width: 600px) { .only-mobile { display: inline; } }
+@media (min-width: 601px) and (max-width: 1024px) { .only-tablet { display: inline; } }
+@media (min-width: 1025px) { .only-pc { display: inline; } }

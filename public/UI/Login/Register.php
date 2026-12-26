@@ -82,7 +82,7 @@ show_errors($errors);
     <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
     <label for="password_confirm">パスワード（確認）</label>
     <input type="password" id="password_confirm" name="password_confirm" minlength="8" autocomplete="new-password" required>
-    <button type="submit">登録する</button>
+    <button type="submit" class="primary">登録する</button>
 </form>
 <p class="links"><a href="/UI/Login/Login.php">ログイン画面へ戻る</a></p>
 <?php

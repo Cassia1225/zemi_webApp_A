@@ -3,55 +3,26 @@
 ------------------------------------------------------------- */
 const musicSelect = document.getElementById('music-select');
 const playBtn = document.getElementById('play-btn');
-const volumeContainer = document.getElementById('volume-container');
 const volumeSlider = document.getElementById('volume-slider');
 const bgmPlayer = document.getElementById('bgm-player');
 
-// ドロップダウン選択時の処理
-musicSelect.addEventListener('change', () => {
-    if (musicSelect.value === 'none') {
-        stopSound();
-        volumeContainer.style.display = 'none';
-    } else {
-        volumeContainer.style.display = 'block';
-        bgmPlayer.src = musicSelect.value; // 選択されたMP3ファイルをセット
-        if (!bgmPlayer.paused) {
-            bgmPlayer.play();
-        }
-    }
-});
-
-// 再生/一時停止ボタンの処理
-playBtn.addEventListener('click', () => {
-    if (musicSelect.value === 'none') {
-        alert('リラックスミュージックを選択してください。');
-        return;
-    }
-    if (bgmPlayer.paused) {
-        playSound();
-    } else {
-        stopSound();
-    }
-});
-
-// 音量スライダーの処理
-volumeSlider.addEventListener('input', (e) => {
-    bgmPlayer.volume = e.target.value;
-});
-
-function playSound() {
-    if (musicSelect.value !== 'none') {
-        bgmPlayer.src = musicSelect.value;
-        bgmPlayer.volume = volumeSlider.value;
-        bgmPlayer.play();
-        playBtn.textContent = '一時停止';
-    }
+function playMusic() {
+    bgmPlayer.src = musicSelect.value;
+    bgmPlayer.volume = volumeSlider.value;
+    bgmPlayer.play().catch(() => {}); // 再生できない曲は下の error で止める
+    playBtn.textContent = '一時停止';
 }
 
-function stopSound() {
+function stopMusic() {
     bgmPlayer.pause();
     playBtn.textContent = '再生';
 }
+
+playBtn.addEventListener('click', () => (bgmPlayer.paused ? playMusic() : stopMusic()));
+// 流しているときに曲を選んだら、その曲に替える
+musicSelect.addEventListener('change', () => { if (!bgmPlayer.paused) playMusic(); });
+bgmPlayer.addEventListener('error', stopMusic);
+volumeSlider.addEventListener('input', () => { bgmPlayer.volume = volumeSlider.value; });
 
 /* -------------------------------------------------------------
 2. 休憩時間タイマー
@@ -68,6 +39,9 @@ let tickTimer = null;
 let audioCtx = null;        // 終了音用（フォールバック）。利用者の操作の中で作らないと鳴らないブラウザがある
 
 const timerDisplay = document.getElementById('timer-display');
+const timerRing = document.getElementById('timer-ring');
+const timerMinutes = document.getElementById('timer-minutes');
+const customTime = document.getElementById('custom-time');
 const timerStartBtn = document.getElementById('timer-start-btn');
 const soundBtn = document.getElementById('timer-sound-btn');
 const alarmSelect = document.getElementById('alarm-select');
@@ -100,14 +74,23 @@ function loadSaved() {
 
 function updateDisplay() {
     const left = Math.ceil(remainingMs() / 1000);
-    const mins = Math.floor(left / 60);
-    const secs = left % 60;
-    timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    // 円の色が付いた所が残り時間（relax.css）
-    timerDisplay.style.setProperty('--left', totalSeconds ? Math.min(1, remainingMs() / (totalSeconds * 1000)) : 0);
+    timerDisplay.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    // 円の色が付いた所が残り時間（parts.css の .ring）
+    timerRing.style.setProperty('--left', totalSeconds ? Math.min(1, remainingMs() / (totalSeconds * 1000)) : 0);
     timerStartBtn.textContent = endAt !== null ? '一時停止' : pausedMs > 0 && pausedMs < totalSeconds * 1000 ? '再開' : 'スタート';
     // 動いているのに音を有効にできていないときだけ、有効にするボタンを出す
-    if (soundBtn) soundBtn.hidden = !(endAt !== null && !audioReady());
+    soundBtn.hidden = !(endAt !== null && !audioReady());
+}
+
+/** 設定した時間に当たるボタンか選択肢を、選んだ見た目にする */
+function showMinutes() {
+    const minutes = String(totalSeconds / 60);
+    timerMinutes.querySelectorAll('button').forEach(button => {
+        button.classList.toggle('on', button.dataset.minutes === minutes);
+    });
+    customTime.value = minutes;
+    customTime.classList.toggle('on', customTime.selectedIndex > 0);
+    if (customTime.selectedIndex < 0) customTime.value = '';
 }
 
 function tick() {
@@ -143,14 +126,9 @@ function setTimer(minutes) {
     totalSeconds = minutes * 60;
     pausedMs = totalSeconds * 1000;
     endAt = null;
-    document.getElementById('custom-time').value = '';
     saveTimer();
+    showMinutes();
     updateDisplay();
-}
-
-function setCustomTimer(minutes) {
-    if (!minutes) return;
-    setTimer(parseInt(minutes, 10));
 }
 
 function toggleTimer() {
@@ -187,10 +165,8 @@ function resetTimer() {
 }
 
 function stopAlarm() {
-    if (alarmPlayer) {
-        alarmPlayer.pause();
-        alarmPlayer.currentTime = 0;
-    }
+    alarmPlayer.pause();
+    alarmPlayer.currentTime = 0;
 }
 
 function audioReady() {
@@ -208,18 +184,8 @@ function unlockAudio() {
 
 /** 終了の合図。選択されたMP3を再生し、再生できない場合はブラウザの電子音にフォールバック */
 function playAlarm() {
-    if (alarmPlayer && alarmSelect) {
-        alarmPlayer.src = alarmSelect.value;
-        alarmPlayer.currentTime = 0;
-        const playPromise = alarmPlayer.play();
-        if (playPromise !== undefined) {
-            playPromise.catch(() => {
-                playBeepFallback();
-            });
-            return;
-        }
-    }
-    playBeepFallback();
+    alarmPlayer.src = alarmSelect.value;
+    alarmPlayer.play().catch(playBeepFallback);
 }
 
 /** フォールバック用：ブラウザで短い音を3回鳴らす */
@@ -252,27 +218,20 @@ function applySaved(saved) {
         saveTimer();
     }
     if (endAt !== null) startTicking();
+    showMinutes();
     updateDisplay();
 }
 
-/** 保存していた状態を戻す。なければ3分にする */
-function restoreTimer() {
-    const saved = loadSaved();
-    if (saved) applySaved(saved);
-    else setTimer(3);
-}
-
-// 試聴ボタンの処理
-if (alarmTestBtn && alarmPlayer && alarmSelect) {
-    alarmTestBtn.addEventListener('click', () => {
-        unlockAudio();
-        alarmPlayer.src = alarmSelect.value;
-        alarmPlayer.currentTime = 0;
-        alarmPlayer.play().catch(() => {
-            playBeepFallback();
-        });
-    });
-}
+timerMinutes.addEventListener('click', event => {
+    if (event.target.dataset.minutes) setTimer(Number(event.target.dataset.minutes));
+});
+customTime.addEventListener('change', () => setTimer(Number(customTime.value)));
+timerStartBtn.addEventListener('click', toggleTimer);
+document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+alarmTestBtn.addEventListener('click', () => {
+    unlockAudio();
+    playAlarm();
+});
 
 // 別のタブで開始・停止・リセットしたら、このタブも同じ状態にする
 window.addEventListener('storage', (e) => {
@@ -284,20 +243,19 @@ window.addEventListener('storage', (e) => {
 // 画面のどこかを一度操作すれば、終了音を鳴らせるようにする
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 document.addEventListener('keydown', unlockAudio, { once: true });
-if (soundBtn) soundBtn.addEventListener('click', unlockAudio);
+soundBtn.addEventListener('click', unlockAudio);
 
 /* -------------------------------------------------------------
-3. メモ消去処理
+3. メモ
 ------------------------------------------------------------- */
-function purgeMemo() {
-    document.getElementById('memo-input').value = '';
-}
-
-window.onload = () => {
-    restoreTimer();
-};
-document.getElementById('send-memo-btn')?.addEventListener('click', () => {
-    const memo = document.getElementById('memo-input').value;
-    sessionStorage.setItem('transfer-memo', memo);
+const memoInput = document.getElementById('memo-input');
+document.getElementById('clear-memo-btn').addEventListener('click', () => { memoInput.value = ''; });
+document.getElementById('send-memo-btn').addEventListener('click', () => {
+    sessionStorage.setItem('transfer-memo', memoInput.value);
     window.parent.dispatchEvent(new CustomEvent('transfer:open', { detail: 'transfer' }));
 });
+
+// 保存していた状態を戻す。なければ3分にする
+const savedTimer = loadSaved();
+if (savedTimer) applySaved(savedTimer);
+else setTimer(3);
