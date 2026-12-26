@@ -139,10 +139,18 @@ function db(): PDO
         $dsn .= ';channel_binding=' . $config['channel_binding'];
     }
 
+    // 文の準備（prepare）と実行（execute）を別々に送らず、1回の通信でまとめて送る。
+    // DB が遠い（Neon は米国）と1文ごとの往復が体感の遅さになり、プール接続（-pooler）でも
+    // 準備した文の名前がぶつかる問題（25P02）を避けられる。PHP 8.4 以降は定数の置き場所が変わった。
+    $disablePrepares = class_exists(\Pdo\Pgsql::class)
+        ? \Pdo\Pgsql::ATTR_DISABLE_PREPARES
+        : PDO::PGSQL_ATTR_DISABLE_PREPARES;
+
     $pdo = new PDO($dsn, $config['user'], $config['pass'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
+        $disablePrepares => true,
     ]);
     return $pdo;
 }
