@@ -4,115 +4,91 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>休憩</title>
-    <link rel="stylesheet" href="../../css/relax.css?v=3">
+    <link rel="stylesheet" href="/css/relax.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
+<main>
+    <h1>休憩</h1>
 
-    <header>
-        <h1>休憩</h1>
-    </header>
-
-    <main>
-        
-        <!-- 1. リラックスミュージック -->
-        <section>
-            <label for="music-select">リラックスミュージック：</label>
-            <select id="music-select">
-                <!--<option value="none">癒されミュージック</option>-->
-                <option value="/assets/music/rain.mp3"> 🌧️ 1.雨の音</option>
-                <option value="/assets/music/waves.mp3">🌊 2. 海辺、波の音</option>
-                <option value="/assets/music/tanbo.mp3">🌙 3. 秋の夜、虫の声</option>
-                <option value="/assets/music/birds.mp3">🐦 4. 鳥のさえずり</option>
-                <option value="/assets/music/zattou.mp3">🏙️ 5. 街の雑踏</option>
-                <option value="/assets/music/music_1.mp3">🎹 6. ピアノリラックス1</option>
-                <option value="/assets/music/music_2.mp3">🎹 7. ピアノリラックス2</option>
+    <!-- 1. 休憩タイマー -->
+    <section class="panel timer" aria-label="休憩タイマー">
+        <div class="segments" id="timer-minutes">
+            <button type="button" data-minutes="3">3分</button>
+            <button type="button" data-minutes="5">5分</button>
+            <button type="button" data-minutes="10">10分</button>
+            <select id="custom-time" aria-label="ほかの時間">
+                <option value="" disabled selected>選択</option>
+                <option value="1">1分</option>
+                <option value="15">15分</option>
+                <option value="20">20分</option>
+                <option value="30">30分</option>
             </select>
-            <button id="play-btn" type="button">再生</button>
+        </div>
 
-            <!-- 音量バー（初期状態は非表示） -->
-            <div id="volume-container" style="display: none;">
-                <label for="volume-slider">音量：</label>
-                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5">
-            </div>
+        <div class="ring" id="timer-ring">
+            <span id="timer-display" role="timer">0:00</span>
+            <span class="hint">残り</span>
+        </div>
 
-            <!-- BGM再生用オーディオ要素 -->
-            <audio id="bgm-player" loop></audio>
-        </section>
+        <div class="buttons">
+            <button type="button" id="timer-start-btn" class="primary">スタート</button>
+            <button type="button" id="timer-reset-btn">リセット</button>
+        </div>
 
-        <hr>
+        <div class="buttons">
+            <label for="alarm-select">アラーム音</label>
+            <select id="alarm-select">
+                <option value="/assets/music/alarm_short.mp3">短い</option>
+                <option value="/assets/music/alarm_long.mp3">長い</option>
+            </select>
+            <button type="button" id="alarm-test-btn">試聴</button>
+        </div>
+        <audio id="alarm-player" preload="auto"></audio>
+        <!-- 再読み込み後は、画面を一度操作しないと終了音が鳴らないブラウザがあるため -->
+        <button type="button" id="timer-sound-btn" hidden>終了音を有効にする</button>
+    </section>
 
-        <!-- 2. 休憩時間を決める -->
-        <section>
-            <div>
-                <span>休憩時間を決める：</span>
-                <button type="button" onclick="setTimer(3)">3分</button>
-                <button type="button" onclick="setTimer(5)">5分</button>
-                <button type="button" onclick="setTimer(10)">10分</button>
-                
-                <select id="custom-time" onchange="setCustomTimer(this.value)">
-                    <option value="" disabled selected>選択</option>
-                    <option value="1">1分</option>
-                    <option value="15">15分</option>
-                    <option value="20">20分</option>
-                    <option value="30">30分</option>
+    <div class="side">
+        <!-- 2. リラックスミュージック -->
+        <section class="panel">
+            <h2><label for="music-select">リラックスミュージック</label></h2>
+            <div class="music">
+                <select id="music-select">
+                    <option value="/assets/music/rain.mp3">1. 雨の音</option>
+                    <option value="/assets/music/waves.mp3">2. 海辺、波の音</option>
+                    <option value="/assets/music/tanbo.mp3">3. 秋の夜、虫の声</option>
+                    <option value="/assets/music/birds.mp3">4. 鳥のさえずり</option>
+                    <option value="/assets/music/zattou.mp3">5. 街の雑踏</option>
+                    <option value="/assets/music/music_1.mp3">6. ピアノリラックス1</option>
+                    <option value="/assets/music/music_2.mp3">7. ピアノリラックス2</option>
                 </select>
+                <button type="button" id="play-btn" class="primary">再生</button>
             </div>
-
-            <!-- カウントダウンタイマー表示 -->
-            <div id="timer-box">
-                <h2 id="timer-display">00:00</h2>
-                <div>
-                    <button id="timer-start-btn" type="button" onclick="toggleTimer()">スタート</button>
-                    <button type="button" onclick="resetTimer()">リセット</button>
-                </div>
-
-                <!-- 終了アラーム音選択 -->
-                <div id="alarm-controls">
-                    <label for="alarm-select">アラーム音：</label>
-                    <select id="alarm-select">
-                        <option value="/assets/music/alarm_short.mp3">短い</option>
-                        <option value="/assets/music/alarm_long.mp3">長い</option>
-                    </select>
-                    <button id="alarm-test-btn" type="button">試聴</button>
-                </div>
-                <audio id="alarm-player" preload="auto"></audio>
-
-                <!-- 再読み込み後は、画面を一度操作しないと終了音が鳴らないブラウザがあるため -->
-                <button id="timer-sound-btn" type="button" hidden>終了音を有効にする</button>
-            </div>
+            <label class="volume">音量 <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5"></label>
+            <audio id="bgm-player" preload="none" loop></audio>
         </section>
-
-        <hr>
 
         <!-- 3. イライラを書き出すMEMO -->
-        <section>
-            <label for="memo-input" style="display: block;">イライラを書き出すMEMO</label>
-            <div id="memo-wrapper">
-                <textarea id="memo-input" rows="5" cols="50" placeholder="（例）なんでこんなの辛い。"></textarea>
-            </div>
-            <div>
-                <button type="button" onclick="purgeMemo()">リセット</button>
+        <section class="panel memo">
+            <h2><label for="memo-input">イライラを書き出すMEMO</label></h2>
+            <textarea id="memo-input" rows="4" placeholder="（例）なんでこんなの辛い。"></textarea>
+            <div class="buttons">
                 <button type="button" id="send-memo-btn">データ転送に渡す</button>
+                <button type="button" id="clear-memo-btn" class="plain">リセット</button>
             </div>
         </section>
 
-        <hr>
+        <!-- 4. ミニゲームと瞑想 -->
+        <ul class="panel links">
+            <li>ミニゲーム <a href="game_select.html">ミニゲームへ移動する</a></li>
+            <li>二進も三進も行かないとき <a href="meditation.html">瞑想ページへ移動する</a></li>
+        </ul>
+    </div>
+</main>
 
-        <!-- 4. ミニゲームはこちら -->
-        <section>
-            <span>ミニゲームはこちら：</span>
-            <a href="game_select.html">ミニゲームへ移動する</a>
-        </section>
-        <section>
-            <span>二進も三進も行かないとき：</span>
-            <a href="meditation.html">瞑想ページへ移動する</a>
-        </section>
-
-    </main>
-
-    <!-- JavaScript ロジックの読み込み -->
-    <!-- relax.js・api.js を変えたら ?v= を上げる（古い JS と新しい HTML が混ざらないように） -->
-    <script src="/js/api.js?v=3" data-screen="relax"></script>
-    <script src="relax.js?v=4"></script>
+<!-- relax.js・api.js を変えたら ?v= を上げる（古い JS と新しい HTML が混ざらないように） -->
+<script src="/js/api.js?v=5" data-screen="relax"></script>
+<script src="relax.js?v=5"></script>
 </body>
 </html>

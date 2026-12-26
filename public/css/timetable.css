@@ -1,1068 +1,133 @@
-@import url("./theme.css?v=2");
+/* 時間割。色と部品は theme.css と parts.css */
+@import url("./parts.css?v=5");
 
-/* timetable.html 専用スタイル(body.timetable 配下のみに適用) */
+/* 上に年度・Q・送受信、下に表。画面の高さにちょうど収める */
+main { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 12px; height: 100vh; height: 100dvh; padding: 28px 32px 32px; }
+#loadStatus { padding: 28px 32px 0; color: var(--ink); }
+h1 { margin-right: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+.actions select { width: auto; font-size: 15px; font-weight: 700; }
+#saveError { flex: 1 0 100%; }
 
-/* 共通・ヘッダー・ボタン */
-.timetable,
-.timetable * {
-  box-sizing: border-box;
-}
+/* 年度のメニュー */
+.year-dd { position: relative; }
+#yearBtn { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#yearBtn::after { content: "▾"; margin-left: 8px; }
+.year-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 2; width: 240px; max-height: 60vh; overflow-y: auto; border: 1px solid var(--rim); border-radius: var(--radius-s); background: var(--solid); }
+.year-menu.open { display: block; }
+.year-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 6px 0 12px; cursor: pointer; }
+.year-item:hover, .year-item.dragging { background: var(--hover); }
+.year-item.on { color: var(--sky); font-weight: 700; }
+.year-item.dragging { position: relative; z-index: 1; cursor: grabbing; }
+.year-handle { flex: 0 0 20px; text-align: center; color: var(--sub); cursor: grab; touch-action: none; user-select: none; } /* ドラッグ中に画面を動かさない */
+.year-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.year-edit { min-width: 44px; padding: 0; border: 0; background: none; }
+.year-action { padding-left: 40px; } /* 年度名の文字の位置にそろえる */
 
-body.timetable {
-  margin: 0;
-  font-family: var(--font);
-  background: #fff;
-  color: var(--ink);
-  padding: clamp(8px, 2.5vh, 24px) clamp(8px, 2.5vw, 20px);
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
+/* 表。本体の表と、受け取った時間割の表（.preview）で同じ形を使う */
+.grid-scroll { flex: 1 0 100%; display: flex; height: calc(100% - 66px); padding: 0; overflow: hidden; }
+.grid { flex: 1; min-width: 0; display: grid; grid-template-columns: 128px repeat(6, minmax(0, 1fr)); grid-template-rows: 48px repeat(6, minmax(0, 1fr)); }
+.grid > * { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.grid > :nth-child(-n + 7) { border-top: 0; }
+.grid > :nth-child(7n + 1) { border-left: 0; }
+.day-head { display: grid; place-items: center; font-weight: 700; }
+.day-head.today { background: var(--sky); color: var(--ink); }
+.period { display: flex; flex-direction: column; justify-content: center; padding: 0 18px; line-height: 1.4; }
+.period span { color: var(--sub); font-size: 14px; white-space: nowrap; }
 
-.timetable button,
-.timetable select,
-.timetable input {
-  font-family: inherit;
-}
-
-.timetable .wrap {
-  max-width: 980px;
-  margin: 0 auto;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.timetable header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: clamp(6px, 2vh, 24px);
-  flex-wrap: wrap; /* 年度プルダウンを足したので、狭い画面では折り返す */
-  gap: 6px 12px;
-}
-
-.timetable h1,
-.timetable h2,
-.timetable .day-head,
-.timetable .view-course-name {
-  color: var(--link);
-}
-
-.timetable h1 {
-  font-size: clamp(26px, 5.5vh, 44px);
-  margin: 0;
-  letter-spacing: .02em;
-}
-
-.timetable h2 {
-  font-size: 18px;
-  margin: 0 0 16px;
-}
-
-.timetable .title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.timetable .header-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex: 0 0 auto;
-}
-
-.timetable .btn-mode-select {
-  background: #fff;
-  color: var(--link);
-  border: 1px solid var(--link);
-  border-radius: 6px;
-  font-weight: 500;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  padding: 0 clamp(10px, 2.5vw, 14px);
-  font-size: clamp(13px, 2.4vh, 16px);
-  height: clamp(34px, 6.5vh, 44px);
-  line-height: 1;
-}
-
-.timetable .btn-mode-select:hover {
-  background: var(--link-soft);
-}
-
-/* 狭い画面や長い年度名でも、右上の「送信/受信」「モード」が画面の外に出ないようにする */
-.timetable .header-actions {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  max-width: 100%;
-}
-
-.timetable .year-btn {
-  max-width: 52vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 年度メニュー(各年度の右端に ✎ を置く独自プルダウン) */
-.timetable .year-dd {
-  position: relative;
-}
-
-.timetable .year-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 40;
-  min-width: 190px;
-  max-width: 90vw;
-  max-height: 60vh;
-  overflow-y: auto;
-  background: #fff;
-  border: 1px solid var(--link);
-  border-radius: 6px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
-}
-
-.timetable .year-menu.open {
-  display: block;
-}
-
-.timetable .year-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  font-size: 14px;
-  color: var(--link);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.timetable .year-item:hover {
-  background: var(--link-soft);
-}
-
-.timetable .year-item.on {
-  font-weight: 700;
-}
-
-/* 並べ替えのつまみ(≡)。touch-action:none でドラッグ中に画面がスクロールしないようにする */
-.timetable .year-handle {
-  flex: 0 0 20px;
-  text-align: center;
-  color: var(--sub);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.timetable .year-name {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 追加・削除の行は、年度名の文字位置にそろえる(つまみの幅 20px + すきま 8px + 余白 12px) */
-.timetable .year-item.year-action {
-  padding-left: 40px;
-}
-
-/* ドラッグ中の行 */
-.timetable .year-item.dragging {
-  position: relative;
-  z-index: 2;
-  background: var(--link-soft);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
-  cursor: grabbing;
-}
-
-.timetable .year-edit {
-  flex: 0 0 auto;
-  padding: 2px 6px;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: var(--sub);
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.timetable .year-edit:hover {
-  background: var(--line);
-  color: var(--link);
-}
-
-
-/* 時間割の表 */
-
-.timetable .grid-stage {
-  display: flex;
-  align-items: stretch;
-  gap: 6px;
-  flex: 1;
-  min-height: 0;
-  max-height: 640px;
-}
-
-.timetable .grid-scroll {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-}
-
-.timetable .nav-arrow {
-  flex: 0 0 auto;
-  align-self: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: clamp(26px, 8vw, 36px);
-  height: clamp(26px, 8vw, 36px);
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--link);
-  color: #fff;
-  font-size: clamp(14px, 3vh, 20px);
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.timetable .nav-arrow:disabled {
-  opacity: .3;
-  cursor: default;
-}
-
-.timetable #saveError {
-  display: none;
-  background: #FBEAEA;
-  color: #8C2E2E;
-  font-size: 13px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  margin-bottom: 16px;
-}
-
-.timetable .grid {
-  border: 1px solid var(--link);
-  border-radius: 4px;
-  background: #fff;
-  display: grid;
-  grid-template-columns: clamp(46px, 13vw, 88px) repeat(6, minmax(0, 1fr));
-  grid-template-rows: auto repeat(6, minmax(0, 1fr));
-  flex: 1;
-  min-width: 0;
-}
-
-.timetable .corner,
-.timetable .day-head {
-  background: var(--link-soft);
-  border-bottom: 1px solid var(--link);
-}
-
-.timetable .corner {
-  border-right: 1px solid var(--link);
-}
-
-.timetable .day-head {
-  border-right: 1px solid var(--line);
-  text-align: center;
-  padding: 10px 4px;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.timetable .day-head:last-child,
-.timetable .cell:nth-child(7n) {
-  border-right: 1px solid var(--link);
-}
-
-.timetable .day-head.today {
-  background: var(--link);
-  color: #fff;
-}
-
-.timetable .period-cell {
-  border-bottom: 1px solid var(--line);
-  border-right: 1px solid var(--link);
-  padding: clamp(2px, .8vh, 10px) clamp(2px, .8vw, 8px);
-  font-size: 12px;
-  color: var(--sub);
-  background: #fff;
-  overflow: hidden;
-}
-
-.timetable .p-label {
-  font-weight: 700;
-  font-size: clamp(9px, min(1.8vw, 2vh), 13px);
-  color: var(--link);
-}
-
-.timetable .p-time {
-  margin-top: 2px;
-  white-space: nowrap;
-  font-size: clamp(6px, min(1.5vw, 1.6vh), 11px);
-}
-
-.timetable .row-even {
-  background: #fff;
-}
-
-.timetable .row-odd {
-  background: #F5F8F8;
-}
-
-/* コマ:3行表示(1〜2行目=講義名、3行目=場所) */
-
-.timetable .cell {
-  border-bottom: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  min-height: 0;
-  padding: clamp(2px, .8vh, 8px) clamp(2px, .6vw, 8px);
-  cursor: pointer;
-  transition: filter .15s;
-  -webkit-tap-highlight-color: transparent;
-  overflow: hidden;
-
-  /* マス自身の大きさを基準に、中の文字サイズを決める(cqh / cqw の基準になる) */
-  container-type: size;
-}
-
-.timetable .cell:active {
-  filter: brightness(.93);
-}
-
-/* 1〜2行目:講義名(最大2行)。1行だけの名前でも2行分の高さを確保して、場所を必ず3行目に置く */
-.timetable .c-name {
-  font-size: clamp(6px, min(26cqh, 18cqw), 14px);
-  font-weight: 700;
-  line-height: 1.2;
-  min-height: 2.4em; /* 1.2 × 2行 */
-  word-break: auto-phrase;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* 3行目:場所(1行、はみ出したら省略) */
-.timetable .c-room {
-  font-size: clamp(6px, min(26cqh, 18cqw), 14px);
-  line-height: 1.2;
-  opacity: .85;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* 1コマ。文字の大きさは、コマの大きさ（cqh / cqw）に合わせる */
+.cell { container-type: size; padding: 5px; min-height: 0; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cell:not(.empty):hover { background: var(--soft); }
+.cell.empty { cursor: default; }
+.course { height: 100%; padding: clamp(3px, 7cqh, 10px) clamp(4px, 6cqw, 12px); overflow: hidden; border-radius: 6px; color: var(--ink); font-size: clamp(10px, min(22cqh, 17cqw), 16px); line-height: 1.3; }
+.course.on-dark { color: #FFF; }
+.c-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 700; overflow-wrap: anywhere; word-break: auto-phrase; }
+.c-room { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9em; }
 
 /* 削除モード */
-
-/* ヘッダーの削除ボタン(削除モードのときだけ表示)。未選択のときは説明文として表示 */
-.timetable .btn.delete-btn {
-  display: none;
-  flex: 0 1 auto;
-  margin-left: auto;
-  min-width: 0;
-  min-height: clamp(34px, 6.5vh, 44px);
-  padding: 4px 8px;
-  border: none;
-  border-radius: 6px;
-  background: #B23A3A;
-  color: #fff;
-  font-size: clamp(9px, 2.2vh, 13px);
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.timetable .btn.delete-btn:disabled {
-  background: #F3D3D3;
-  color: #7A2B2B;
-  font-weight: 400;
-  opacity: 1;
-  cursor: default;
-}
-
-body.timetable.delete-mode .delete-btn {
-  display: block;
-}
-
-.timetable .btn:disabled {
-  opacity: .5;
-  cursor: default;
-}
-
-.timetable .cell.selected-for-delete {
-  position: relative;
-  outline: 3px solid #B23A3A;
-  outline-offset: -3px;
-}
-
-.timetable .cell.selected-for-delete::after {
-  content: "✓";
-  position: absolute;
-  top: 3px;
-  right: 4px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #B23A3A;
-  color: #fff;
-  font-size: 11px;
-  line-height: 16px;
-  text-align: center;
-}
-
-/* モーダル */
-
-.timetable .modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(30, 28, 22, .4);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
-  padding: 16px;
-}
-
-.timetable .modal-overlay.open {
-  display: flex;
-}
-
-.timetable .modal {
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-  width: 400px;
-  max-width: 100%;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .2);
-}
-
-.timetable .modal.lg {
-  width: 520px;
-  padding: 28px 24px;
-}
-
-.timetable .view-course-name {
-  font-size: 30px;
-  font-weight: 700;
-  margin-bottom: 24px;
-}
-
-.timetable .view-course-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.timetable .view-meta-row {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  font-size: 20px;
-}
-
-.timetable .view-meta-label {
-  flex: 0 0 60px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--sub);
-}
-
-.timetable .field {
-  font-size: 12px;
-  color: var(--sub);
-  display: block;
-  margin-bottom: 12px;
-}
-
-/* 曜日・時限のプルダウン(.slot-row 内)も .field の中にあるので、ここで共通に指定される */
-.timetable .field select,
-.timetable .field input {
-  width: 100%;
-  margin-top: 4px;
-  padding: 9px 10px;
-  border-radius: 6px;
-  border: 1px solid #C3CDD0;
-  font-size: 14px;
-  background: #fff;
-}
-
-.timetable .form-error {
-  color: #B23A3A;
-  font-size: 12px;
-  margin-top: 4px;
-}
-
-/* 同名の講義にも変更が反映されることの注意書き */
-.timetable .sync-note {
-  color: var(--sub);
-  font-size: 12px;
-  line-height: 1.5;
-  margin-top: 4px;
-}
-
-.timetable .slots-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.timetable .slots-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.timetable .slot-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.timetable .slot-row select {
-  flex: 1;
-  min-width: 0;
-}
-
-.timetable .removeSlotBtn {
-  flex: 0 0 30px;
-  height: 30px;
-  border-radius: 6px;
-  border: 1px solid #C3CDD0;
-  background: #fff;
-  color: var(--sub);
-  cursor: pointer;
-}
-
-.timetable .btn-link {
-  background: none;
-  border: none;
-  color: var(--link);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 2px 0;
-}
-
-.timetable .color-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-
-.timetable .swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid #C3CDD0;
-  cursor: pointer;
-}
-
-/* 好きな色を選ぶ丸(中の <input type="color"> を透明にして重ね、タップするとカラーパレットが開く) */
-.timetable .swatch-custom {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-style: dashed;
-  color: var(--sub);
-  font-size: 16px;
-  line-height: 1;
-}
-
-.timetable .swatch-custom input[type="color"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.timetable .swatch.selected {
-  border: 2px solid var(--link);
-}
-
-.timetable .modal-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  margin-top: 8px;
-}
-
-.timetable .btn {
-  border-radius: 6px;
-  padding: 9px 14px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.timetable .btn-ghost {
-  background: none;
-  border: 1px solid #C3CDD0;
-  color: var(--sub);
-}
-
-.timetable .btn-danger {
-  background: none;
-  border: 1px solid #C97B7B;
-  color: #B23A3A;
-}
-
-.timetable .btn-primary {
-  background: var(--link);
-  border: none;
-  color: #fff;
-  font-weight: 500;
-  padding: 9px 16px;
-}
-
-/* スマホ向け(画面幅640px以下)。表・見出しの大きさは上の clamp() で画面サイズに合わせて自動調整 */
-@media(max-width:640px) {
-  .timetable .modal {
-    width: 100%;
-    padding: 20px;
-  }
-
-  .timetable .field select,
-  .timetable .field input {
-    padding: 10px;
-    font-size: 16px;
-  }
-
-  .timetable .removeSlotBtn {
-    flex-basis: 34px;
-    height: 34px;
-  }
-
-  .timetable .swatch {
-    width: 32px;
-    height: 32px;
-  }
-}
-
-/* ========================================== */
-/* 追加: 送信・受信機能用スタイル */
-/* ========================================== */
-
-.timetable .receive-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.timetable .receive-item {
-  padding: 12px 16px;
-  background: #fff;
-  border: 1px solid #C3CDD0;
-  border-radius: 6px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.timetable .receive-item:hover {
-  background: var(--link-soft);
-}
-
-.timetable .receive-sender {
-  font-weight: 700;
-  color: var(--link);
-}
-
-.timetable .receive-date {
-  font-size: 12px;
-  color: var(--sub);
-}
-
-/* 受信・送信済みの一覧:右側に日付と、削除(取り消し)ボタン */
-.timetable .receive-item > div:first-child {
-  min-width: 0;
-}
-
-.timetable .receive-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.timetable .btn-mini {
-  padding: 3px 10px;
-  border: 1px solid #C97B7B;
-  border-radius: 6px;
-  background: none;
-  color: #B23A3A;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-/* 受信した時間割の表示:年度(▲▼)とQ(＜＞)の移動 */
-.timetable .share-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin: 10px 0 8px;
-}
-
-.timetable .nav-pill {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--link);
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.timetable .nav-pill:disabled {
-  opacity: .3;
-  cursor: default;
-}
-
-.timetable .share-nav-label {
-  min-width: 3.2em;
-  text-align: center;
-  font-weight: 700;
-  color: var(--link);
-}
-
-.timetable .share-nav-gap {
-  flex: 1;
-}
-
-.timetable .share-hint {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--sub);
-}
-
-/* 受信時の時間割プレビュー用グリッド */
-.timetable .preview-grid-wrapper {
-  width: 100%;
-  max-height: 360px;
-  overflow: auto;
-  border: 1px solid var(--link);
-  border-radius: 4px;
-  background: #fff;
-}
-
-.timetable .preview-grid {
-  display: grid;
-  grid-template-columns: 50px repeat(6, minmax(70px, 1fr));
-  grid-auto-rows: minmax(46px, auto);
-  gap: 1px;
-  background: var(--line);
-  font-size: 11px;
-  min-width: 480px;
-}
-
-.timetable .preview-grid .corner {
-  background: var(--link);
-}
-
-.timetable .p-day-head {
-  background: var(--link);
-  color: #fff;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.timetable .p-period-cell {
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  color: var(--link);
-}
-
-.timetable .p-cell {
-  background: #fff;
-  padding: 4px 2px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  word-break: break-all;
-}
-
-/* 暗い色の講義は、文字を白くする */
-.timetable .cell.on-dark,
-.timetable .p-cell.on-dark,
-.timetable .cell.on-dark .c-name,
-.timetable .p-cell.on-dark .c-name,
-.timetable .cell.on-dark .c-room,
-.timetable .p-cell.on-dark .c-room {
-  color: #fff;
-}
-
-/* 受信した時間割の講義:タップで詳細 */
-.timetable .p-cell[onclick] {
-  cursor: pointer;
-}
-
-.timetable .p-cell[onclick]:active {
-  filter: brightness(.93);
-}
-
-.timetable .p-cell .c-name {
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--ink);
-}
-
-.timetable .p-cell .c-room {
-  font-size: 10px;
-  color: var(--sub);
-  margin-top: 2px;
-}
-
-/* ========================================== */
-/* 追加: 開講期間・Qのチップ / 送信・受信モーダル */
-/* ========================================== */
-
-.timetable .chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 6px;
-}
-
-.timetable .chip {
-  min-width: 56px; /* 選択時に太字にしても幅が変わらず、並びがずれないようにする */
-  padding: 6px 0;
-  text-align: center;
-  border-radius: 999px;
-  border: 1px solid #C3CDD0;
-  background: #fff;
-  color: var(--sub);
-  font-size: 13px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.timetable .chip.on {
-  background: var(--link);
-  border-color: var(--link);
-  color: #fff;
-}
-
-/* 送信/受信のタブ */
-.timetable .tab-row {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 18px;
-}
-
-.timetable .tab-btn {
-  flex: 1;
-  padding: 10px 4px;
-  border: 1px solid #C3CDD0;
-  border-radius: 6px;
-  background: none;
-  color: var(--sub);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.timetable .tab-btn.on {
-  background: var(--link);
-  border-color: var(--link);
-  color: #fff;
-  font-weight: 700;
-}
-
-.timetable .share-id-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 4px;
-}
-
-.timetable .share-my-id {
-  flex: 1;
-  font: 700 20px/1 ui-monospace, Menlo, monospace;
-  letter-spacing: .08em;
-  color: var(--link);
-}
-
-/* ユーザ一覧ボタン・選んだ送信先 */
-.timetable .contact-btn {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-}
-
-.timetable .tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 4px 4px 12px;
-  border-radius: 999px;
-  background: var(--link-soft);
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.timetable .tag button {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: var(--sub);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-/* ユーザ一覧モーダルの行(チェックボックス + 名前) */
-.timetable .contact {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  margin-bottom: 6px;
-  background: #fff;
-  border: 1px solid #C3CDD0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.timetable .contact input {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-}
-
-.timetable .contact-name {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 送る時間割:年度ごとの行に、1Q〜4Q のチップを並べる */
-.timetable .send-pick-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-
-.timetable .send-pick-year {
-  flex: 0 0 7.5em;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--link);
-}
-
-.timetable .send-pick-row .chips {
-  margin-top: 0;
-}
-
-.timetable .send-msg {
-  font-size: 13px;
-  min-height: 1.4em;
-  margin-bottom: 8px;
-}
-
-.timetable .send-msg.ok {
-  color: #3B7A57;
-}
-
-.timetable .send-msg.err {
-  color: #B23A3A;
-}
-
-.timetable .share-empty {
-  color: var(--sub);
-  font-size: 13px;
-  margin: 8px 0;
-}
-
-.timetable .share-empty.error {
-  color: #B23A3A;
-}
-
-/* ボタンと角丸を、ほかの画面とそろえる（色と影は theme.css） */
-.timetable .header-actions .btn { background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); height: clamp(34px, 6.5vh, 44px); padding-block: 0; }
-.timetable .btn-primary { background: var(--go-bg); box-shadow: var(--go-shadow); font-weight: 700; }
-.timetable .btn-primary:hover { background: var(--go-dark); }
-.timetable .btn-ghost,
-.timetable .btn-mode-select,
-.timetable .contact-btn { border-color: transparent; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-weight: 700; }
-.timetable .btn,
-.timetable .btn-mode-select,
-.timetable .tab-btn,
-.timetable .btn-mini,
-.timetable .field select,
-.timetable .field input,
-.timetable .removeSlotBtn { border-radius: 12px; }
-.timetable .nav-arrow,
-.timetable .nav-pill { box-shadow: var(--link-shadow); }
-.timetable .grid,
-.timetable .preview-grid-wrapper { overflow: hidden; border-color: #C3CDD0; border-radius: 16px; }
-.timetable .preview-grid-wrapper { overflow: auto; }
-.timetable .corner,
-.timetable .day-head,
-.timetable .period-cell,
-.timetable .cell:nth-child(7n) { border-color: var(--line); }
-.timetable .day-head.today { background: var(--link); color: #fff; }
-.timetable .modal { border-radius: 24px; }
-.timetable .year-menu { border-color: transparent; border-radius: 16px; }
-.timetable .receive-item { border-color: var(--line); border-radius: 14px; }
-.timetable :is(button, select, input, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-
-/* スマホ：3日分と次の日の端を見せて、横に動かせると分かるようにする。時限の列は左に残す */
+.delete-btn { display: none; }
+.delete-mode .delete-btn { display: inline-flex; border-color: transparent; background: var(--danger-bg); color: var(--danger); }
+.delete-btn:disabled { opacity: 1; font-weight: 400; }
+.cell.selected { position: relative; background: var(--danger-bg); }
+.cell.selected::after { content: "✓"; position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--danger-bg); color: #FFF; font-size: 14px; line-height: 22px; text-align: center; }
+
+/* 重ねて出す画面 */
+.modal-overlay { position: fixed; inset: 0; z-index: 3; display: none; place-items: center; padding: 16px; background: rgb(15 23 42 / .6); }
+.modal-overlay.open { display: grid; }
+.modal { width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 24px; overflow-y: auto; border: 1px solid var(--rim); border-radius: var(--radius); background: var(--solid); }
+.modal.lg { width: min(560px, 100%); }
+.modal h2 { margin-bottom: 16px; font-size: 20px; }
+.modal .view-course-name { font-size: 28px; overflow-wrap: anywhere; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.modal-actions > div { display: flex; gap: 12px; margin-left: auto; }
+dl { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 12px 20px; }
+dt { color: var(--sub); font-size: 15px; }
+dd { font-size: 18px; overflow-wrap: anywhere; }
+
+/* 登録フォーム */
+.field { display: block; margin-bottom: 16px; color: var(--sub); font-size: 15px; }
+.field > :not(:first-child), .field > input, .chips, .color-row { margin-top: 6px; }
+.form-error { color: var(--danger); font-size: 15px; }
+.slots-head, .slot-row, .share-id-row { display: flex; align-items: center; gap: 8px; }
+.slots-head { justify-content: space-between; }
+.slots-list { display: grid; gap: 8px; }
+.icon { flex: none; width: 44px; padding: 0; }
+.chips, .color-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-width: 58px; color: var(--sub); font-weight: 400; }
+.chip.on { background: var(--text); color: var(--ink); font-weight: 700; }
+.swatch { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+.swatch.selected { outline: 3px solid var(--sky); outline-offset: 2px; }
+/* 好きな色を選ぶ丸。中の色の入力欄は透明にして重ねる */
+.swatch-custom { position: relative; overflow: hidden; border: 1px dashed var(--ink); color: var(--ink); }
+.swatch-custom input { position: absolute; inset: 0; min-height: 0; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+
+/* 送信・受信 */
+.tabs { width: 100%; margin-bottom: 20px; }
+.share-my-id { flex: 1; color: var(--text); font: 700 20px/1.3 ui-monospace, Menlo, monospace; letter-spacing: .06em; overflow-wrap: anywhere; }
+.contact-btn { width: 100%; }
+.tag { display: inline-flex; align-items: center; padding-left: 14px; border: 1px solid var(--rim); border-radius: var(--radius-s); color: var(--text); }
+.tag button { padding: 0 14px; border: 0; background: none; }
+.contact, .receive-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.contact, .receive-item.clickable { cursor: pointer; }
+.receive-item.clickable:hover .receive-sender { text-decoration: underline; text-underline-offset: 4px; }
+.contact input { flex: none; width: 20px; height: 20px; }
+.contact-name, .receive-item > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.receive-sender { color: var(--text); font-weight: 700; }
+.receive-side { display: grid; justify-items: end; }
+.receive-title { margin-top: 16px; }
+.send-pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.send-pick-year { flex: 0 0 7.5em; color: var(--text); font-weight: 700; }
+.send-msg:empty { display: none; }
+.share-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.share-nav-label { min-width: 3.2em; font-weight: 700; text-align: center; }
+.share-nav-gap { flex: 1; }
+.preview { margin: 12px 0; overflow: auto; border: 1px solid var(--rim); border-radius: var(--radius-s); }
+.preview .grid { min-width: 500px; grid-template-columns: 56px repeat(6, minmax(0, 1fr)); grid-template-rows: 36px repeat(6, 50px); font-size: 14px; }
+.preview .cell { padding: 2px; }
+.preview .period { padding: 0 8px; }
+.preview .period span { display: none; }
+
+@media (max-width: 1000px) {
+    main { padding: 24px; }
+    .grid { grid-template-columns: 74px repeat(6, minmax(0, 1fr)); }
+    .period { padding: 0 8px; }
+    .period span { white-space: normal; font-size: 13px; }
+    .cell { padding: 3px; }
+}
+
+/* スマホ：3日分と次の日の端を見せて、横に動かせると分かるようにする。時限の列は左に残し、操作は表の下に置く */
 @media (max-width: 600px) {
-  .timetable .grid-stage { flex-wrap: wrap; align-content: flex-start; max-height: none; }
-  .timetable .grid-scroll { order: 1; flex: 1 0 100%; height: calc(100% - 50px); overflow-x: auto; border: 1px solid #C3CDD0; border-radius: 16px; }
-  .timetable .grid { flex: none; width: calc(60px + (100% - 60px) * 6 / 3.4); min-height: 460px; border: 0; border-radius: 0; overflow: visible; grid-template-columns: 60px repeat(6, minmax(0, 1fr)); }
-  .timetable .corner, .timetable .period-cell { position: sticky; left: 0; z-index: 1; }
-  .timetable .cell .c-name { font-size: 12px; -webkit-line-clamp: 3; }
-  .timetable .p-label { font-size: 14px; }
-  .timetable .p-time { white-space: normal; font-size: 11px; }
-  .timetable .nav-arrow { width: auto; height: 44px; padding: 0 16px; border-radius: 14px; background: var(--soft-bg); color: var(--link); box-shadow: var(--soft-shadow); font-size: 14px; }
-  .timetable #prevBtn::after { content: " 前のQ"; white-space: pre; }
-  .timetable #nextBtn::before { content: "次のQ "; white-space: pre; }
-  .timetable #nextBtn { margin-left: auto; }
+    main { flex-flow: column; align-items: stretch; gap: 12px; padding: 20px 14px 14px; }
+    h1 { margin: 0 4px; }
+    .year-dd { position: absolute; top: 18px; right: 14px; }
+    .year-menu { right: 0; left: auto; }
+    .segments { width: 100%; }
+    .grid-scroll { flex: 1; height: auto; min-height: 380px; overflow: auto; }
+    .grid-scroll .grid { flex: none; width: calc(66px + (100% - 66px) * 6 / 3.4); min-height: 100%; grid-template-columns: 66px repeat(6, minmax(0, 1fr)); grid-template-rows: 48px repeat(6, minmax(66px, 1fr)); }
+    .grid-scroll :is(.corner, .period) { position: sticky; left: 0; z-index: 1; background: var(--solid); }
+    .grid-scroll .course { font-size: 14px; padding: 5px 6px; }
+    .grid-scroll .c-name { -webkit-line-clamp: 3; }
+    .actions { order: 1; margin: 0; }
+    .actions > * { flex: 1; min-width: 0; white-space: nowrap; }
+    .delete-mode .delete-btn { flex: 1 0 100%; }
 }

@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hit and Blow</title>
-    <link rel="stylesheet" href="../../../css/game.css?v=3">
+    <link rel="stylesheet" href="/css/game.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
 
-    <div class="container">
+    <main class="panel container">
         <h1>Hit and Blow</h1>
         <p class="desc">0〜9の異なる3つの数字を当ててください</p>
 
@@ -19,7 +20,7 @@
             <input type="number" inputmode="numeric" placeholder="0" class="guess-input">
         </div>
         
-        <button class="submit-btn" type="button" id="guess-btn">予想する</button>
+        <button class="primary start-btn" type="button" id="guess-btn">予想する</button>
 
         <div class="history-board">
             <h3>プレイ履歴</h3>
@@ -29,7 +30,7 @@
         </div>
 
         <a href="../game_select.html" class="back-link">← ゲーム選択に戻る</a>
-    </div>
+    </main>
 
     <script>
         // 1. 正解の3桁の数字をランダムに生成（重複なし）

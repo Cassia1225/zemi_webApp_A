@@ -1,4 +1,4 @@
-// 設定画面の補助：エラーの行を見せる、シェアIDのコピー、パスワードの表示の切り替え
+// 設定画面の補助：エラーの行を見せる、ガラスの透け感、シェアIDのコピー、パスワードの表示の切り替え
 
 // 送ったあとはページの先頭に戻るので、エラーが下の行にあれば、そこまで動かす
 const errors = document.querySelector('.errors');
@@ -7,6 +7,11 @@ if (errors) {
   errors.focus({ preventScroll: true });
   errors.scrollIntoView({ block: 'center' });
 }
+
+// ガラスの透け感。保存と反映は /js/glass.js
+const glassLevels = document.querySelector('#glass-levels');
+glassLevels.querySelector(`[value="${glass.get()}"]`).checked = true;
+glassLevels.addEventListener('change', event => glass.set(event.target.value));
 
 document.querySelector('#copy-share-id').addEventListener('click', async () => {
   const result = document.querySelector('#copy-result');

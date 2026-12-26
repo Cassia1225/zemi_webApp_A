@@ -4,123 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ミニゲーム選択</title>
-    <link rel="stylesheet" href="/css/theme.css?v=2">
-    <style>
-        /* CSS: リラックス画面に合わせた落ち着いた配色とカードレイアウト */
-        body {
-            font-family: var(--font);
-            background-color: #fff;
-            color: var(--ink);
-            text-align: center;
-            margin: 0;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 40px auto;
-            background: #fff;
-            padding: 40px 20px;
-            border-radius: 12px;
-                    }
-
-        h1 {
-            color: #3B484D;
-            margin-bottom: 10px;
-        }
-
-        p {
-            color: var(--sub);
-            margin-bottom: 30px;
-        }
-
-        .game-grid {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        /* リンクタグ自体をカードとしてスタイリング */
-        .game-card {
-            display: block;
-            background: #F1F6F7;
-            border: 2px solid transparent;
-            border-radius: 20px;
-            box-shadow: var(--soft-shadow);
-            padding: 20px;
-            width: 200px;
-            text-decoration: none; /* リンクの下線を消す */
-            color: inherit; /* 文字色を親要素に合わせる */
-            transition: all 0.3s ease;
-        }
-
-        /* ホバー時の浮き上がりアクション */
-        .game-card:hover {
-            transform: translateY(-5px);
-            background: var(--link-soft);
-            border-color: var(--link);
-            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .game-card h3 {
-            margin: 0 0 10px 0;
-            color: var(--link);
-            font-size: 1.2rem;
-        }
-
-        .game-card p {
-            margin: 0;
-            font-size: 0.9rem;
-            color: #3B484D;
-            line-height: 1.4;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 40px;
-            color: var(--sub);
-            text-decoration: none;
-            font-size: 0.95rem;
-        }
-
-        .back-link:hover {
-            color: var(--ink);
-            text-decoration: underline;
-        }
-    </style>
+    <link rel="stylesheet" href="/css/game.css?v=4">
+    <script src="/js/glass.js?v=1"></script>
 </head>
 <body>
-
-    <div class="container">
-        <header>
-            <h1>ミニゲーム</h1>
-            <p>息抜きに遊ぶゲームを選んでください</p>
-        </header>
-
-        <main>
-            <div class="game-grid">
-                <!-- 遷移先のHTMLファイル名（hit_and_blow.htmlなど）は今後の実装に合わせて変更してください -->
-                <a href="games/hit_and_blow_desc.html" class="game-card">
-                    <h3>Hit and Blow</h3>
-                    <p>数字と位置を当てる<br>論理パズル</p>
-                </a>
-
-                <a href="games/reaction_test_desc.html" class="game-card">
-                    <h3>リアクションテスト</h3>
-                    <p>色が変わったらスペースをクリック<br>反応速度を測定</p>
-                </a>
-
-                <a href="games/typing/index.html" class="game-card">
-                    <h3>タイピング</h3>
-                    <p>タイピング<br>＜文豪編＞</p>
-                </a>
-            </div>
-            
-            <!-- 休憩画面（元の画面）への戻るリンク -->
-            <a href="relax.html" class="back-link">← 休憩画面に戻る</a>
-        </main>
+<main class="container">
+    <h1>ミニゲーム</h1>
+    <p class="desc">息抜きに遊ぶゲームを選んでください</p>
+    <div class="game-grid">
+        <a href="games/hit_and_blow_desc.html" class="panel">
+            <h2>Hit and Blow</h2>
+            <p>数字と位置を当てる<br>論理パズル</p>
+        </a>
+        <a href="games/reaction_test_desc.html" class="panel">
+            <h2>リアクションテスト</h2>
+            <p>色が変わったらスペースをクリック<br>反応速度を測定</p>
+        </a>
+        <a href="games/typing/index.html" class="panel">
+            <h2>タイピング</h2>
+            <p>タイピング<br>＜文豪編＞</p>
+        </a>
     </div>
-
+    <a href="relax.html" class="button on-photo">← 休憩画面に戻る</a>
+</main>
 </body>
 </html>

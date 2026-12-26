@@ -1,34 +1,53 @@
-/* 全画面で使う書体・色・ボタンの影。各画面の CSS の先頭で読み込む。
-   色を変えるときはここを直し、読み込む側の ?v= を上げる */
+/* 全画面で使う書体・色・背景。色を変えるときはここだけを直し、読み込む側の ?v= を上げる */
 @import url("../fonts/zen-kaku-gothic-new/font.css?v=1");
 
 :root {
-    color-scheme: light;
+    color-scheme: dark;
     --font: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
 
-    --ink: #1D2636;         /* 本文・見出し */
-    --sub: #56607A;         /* 説明 */
-    --line: #E1E4EC;        /* 区切り線 */
-    --edge: #7B849A;        /* 入力欄の枠 */
-    --link: #171717;        /* リンク・選んだ項目・表の見出し */
-    --link-soft: #E4F1FB;
-    --go-dark: #000000;
-    --danger-soft: #FCE8EE;
-    --focus: #1A73D9;
+    /* 文字 */
+    --ink: #0F172A;         /* 背景の写真の上と、水色・白の上 */
+    --ink-sub: #1E293B;     /* 背景の写真の上の説明 */
+    --text: #F1F5F9;        /* ガラスの上 */
+    --sub: #CBD5E1;         /* ガラスの上の説明 */
+    --link: #A9E0FC;
+    --danger: #FECACA;
 
-    /* 濃い桃色：保存・スタートなど、その画面で主になるボタン。白：それ以外のボタン */
-    --go-bg: linear-gradient(180deg, #379b43, #37c0cd);
-    --go-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 2px rgb(0 0 0 / .18), 0 6px 14px rgb(190 50 95 / .28);
-    --soft-bg: linear-gradient(180deg, #FFF, #F0F3F8);
-    --soft-shadow: inset 0 1px 0 #FFF, 0 0 0 1px rgb(35 50 80 / .12), 0 4px 10px rgb(35 50 80 / .13);
-    --link-bg: linear-gradient(180deg, #2B6CAE, #1D5590);
-    --link-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 5px 12px rgb(30 80 140 / .28);
+    /* 水色：主になるボタン、今、選択中 */
+    --sky: #8FD6FB;
+    --sky-light: #B5E4FD;
+    --sky-tint: rgb(143 214 251 / .1);
 
-    /* Home とログインの背景 */
-    --mesh: linear-gradient(124deg, #8ED0F3 0%, #D3EDFB 34%, #FFF6F8 48%, #FFB5C9 100%);
-    --next-bg: #C9E8FA;     /* 次の授業の板 */
-    --next-ink: var(--ink);
-    --ring: #6fc851;        /* タイマーの円 */
-    --ring-end: #6fc851;
-    --soon: #FFD5DF;        /* 残り1日 */
+    /* 面と線 */
+    --glass: rgb(15 23 42 / .72);   /* 板 */
+    --rail: rgb(15 23 42 / .78);    /* メニューと、写真の上のボタン */
+    --solid: #1B2438;               /* 透けない板（重ねて出す画面） */
+    --field: rgb(15 23 42 / .55);   /* 入力欄 */
+    --soft: rgb(241 245 249 / .1);  /* ボタン */
+    --hover: rgb(241 245 249 / .2);
+    --selected: rgb(241 245 249 / .75); /* 選んだメニュー */
+    --line: rgb(241 245 249 / .16);
+    --rim: rgb(241 245 249 / .24);
+    --edge: #94A3B8;                /* 入力欄の枠 */
+    --danger-bg: #7F1D1D;
+
+    --radius: 12px;         /* 板 */
+    --radius-s: 8px;        /* ボタンと入力欄 */
+}
+
+/* ガラスの透け感。設定の画面で選んだ値を glass.js が data-glass に入れる。指定がないときは「くっきり」 */
+[data-glass="soft"] { --glass: rgb(15 23 42 / .87); --rail: rgb(15 23 42 / .87); }
+[data-glass="none"] { --glass: var(--solid); --rail: var(--ink); }
+
+/* 背景。青くぼかしたロッカーの写真を、1枚だけ画面に固定して敷く。
+   Home の中に出す画面（.framed）は透明にして、Home の背景を見せる。
+   写真：https://unsplash.com/photos/assorted-color-lockers-VLaKsTkmVhk（Unsplash ライセンス）を加工 */
+html:not(.framed)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(rgb(241 245 249 / .62), transparent 32%),
+        url("../images/backdrop.jpg") center / cover;
 }
