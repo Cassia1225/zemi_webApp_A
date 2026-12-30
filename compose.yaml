@@ -26,7 +26,7 @@ services:
     environment:
       DATABASE_URL: postgresql://zemi:${DB_PASSWORD}@db:5432/zemi?sslmode=disable
       APP_ENV: local
-      APP_URL: http://localhost:8000
+      APP_URL: ${PUBLIC_URL:-http://localhost:8000} # スマホから開くときだけ .env に PUBLIC_URL を書く
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       TRANSFER_CODE_KEY: ${TRANSFER_CODE_KEY:-}

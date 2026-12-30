@@ -33,4 +33,5 @@ h1 { grid-column: 1 / -1; }
     .side { gap: 12px; }
     .timer .ring { width: 250px; }
     #timer-display { font-size: 58px; }
+    .timer .segments select { font-size: 16px; } /* 16px 未満だと、iPhone は選ぶときに画面を拡大する */
 }
