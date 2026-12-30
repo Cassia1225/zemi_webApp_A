@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 // S01 ログイン
@@ -61,19 +62,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 page_header('ログイン');
 show_errors($errors);
 ?>
+
+
 <?php if ($limited): ?>
     <p class="links"><a href="/UI/Login/ForgotPassword.php">パスワードを再設定する</a></p>
 <?php endif; ?>
 <form method="post">
+
     <?= csrf_field() ?>
+
     <?php if ($next !== null): ?>
         <input type="hidden" name="next" value="<?= h($next) ?>">
     <?php endif; ?>
     <label for="email">メールアドレス</label>
-    <input type="email" id="email" name="email" value="<?= h($email) ?>" autocomplete="username" required autofocus>
+    <input type="email" id="email" name="email" value="<?= h($email) ?>" autocomplete="username" required autofocus placeholder="example@gmail.com">
     <label for="password">パスワード</label>
-    <input type="password" id="password" name="password" autocomplete="current-password" required>
-    <button type="submit" class="primary">ログイン</button>
+    <input type="password" id="password" name="password" autocomplete="current-password" required placeholder="password">
+    <button type="submit">ログイン</button>
 </form>
 <p class="links">
     <a href="/UI/Login/Register.php">新規登録</a>

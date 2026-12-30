@@ -1,9 +1,10 @@
 <?php
+
 declare(strict_types=1);
 
 // 画面表示の共通部分
 
-/** HTMLに出す値は必ずこれを通す */
+/** HTMLに出す値は必ずこれを通してインジェクション対策 */
 function h(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
@@ -18,19 +19,24 @@ function redirect(string $path): never
 /** iframe の中から、画面全体を移す。Location で移すと iframe の中だけが変わり、Home が二重に出ることがあるため */
 function redirect_top(string $path): never
 {
-    ?>
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <title>学生サポートアプリ</title>
-    <script>window.top.location.replace(<?= json_encode($path, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>);</script>
-</head>
-<body>
-    <a href="<?= h($path) ?>" target="_top">ログイン画面へ進む</a>
-</body>
-</html>
-    <?php
+?>
+    <!DOCTYPE html>
+    <html lang="ja">
+
+    <head>
+        <meta charset="UTF-8">
+        <title>学生サポートアプリ</title>
+        <script>
+            window.top.location.replace(<?= json_encode($path, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>);
+        </script>
+    </head>
+
+    <body>
+        <a href="<?= h($path) ?>" target="_top">ログイン画面へ進む</a>
+    </body>
+
+    </html>
+<?php
     exit;
 }
 
@@ -51,40 +57,42 @@ function page_header(string $title, string $css = '/css/Login.css?v=4'): void
 {
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
-    ?>
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= h($title) ?> | 学生サポートアプリ</title>
-    <link rel="stylesheet" href="<?= h($css) ?>">
-    <script src="/js/glass.js?v=1"></script>
-</head>
-<body>
-<main>
-    <p class="app-name">学生サポートアプリ</p>
-    <h1><?= h($title) ?></h1>
-    <?php if ($flash !== null): ?>
-        <p class="notice"><?= h($flash) ?></p>
-    <?php endif; ?>
-    <?php
-}
+?>
+    <!DOCTYPE html>
+    <html lang="ja">
 
-function page_footer(): void
-{
-    echo "</main>\n</body>\n</html>\n";
-}
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title><?= h($title) ?> | 学生サポートアプリ</title>
+        <link rel="stylesheet" href="<?= h($css) ?>">
+        <script src="/js/glass.js?v=1"></script>
+    </head>
 
-/** 入力エラーを一覧で表示する */
-function show_errors(array $errors): void
-{
-    if ($errors === []) {
-        return;
+    <body>
+        <main>
+            <p class="app-name"></p>
+            <h1><?= h($title) ?></h1>//ログイン画面なら、ここにログインが入る。
+            <?php if ($flash !== null): ?>
+                <p class="notice"><?= h($flash) ?></p>
+            <?php endif; ?>
+        <?php
     }
-    echo '<ul class="errors" role="alert">';
-    foreach ($errors as $error) {
-        echo '<li>' . h($error) . '</li>';
+
+    function page_footer(): void
+    {
+        echo "</main>\n</body>\n</html>\n";
     }
-    echo '</ul>';
-}
+
+    /** 入力エラーを一覧で表示する */
+    function show_errors(array $errors): void
+    {
+        if ($errors === []) {
+            return;
+        }
+        echo '<ul class="errors" role="alert">';
+        foreach ($errors as $error) {
+            echo '<li>' . h($error) . '</li>';
+        }
+        echo '</ul>';
+    }
