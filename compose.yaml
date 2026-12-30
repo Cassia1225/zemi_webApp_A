@@ -45,6 +45,7 @@ services:
         - { action: sync, path: ./src, target: /var/www/html/src }
         - { action: sync, path: ./sql, target: /var/www/html/sql }
         - { action: sync, path: ./bin, target: /var/www/html/bin }
+        - { action: sync, path: ./assets/typing_assets, target: /var/www/html/assets/typing_assets }
         - { action: rebuild, path: ./composer.lock }
         - { action: rebuild, path: ./Dockerfile }
         - { action: rebuild, path: ./docker }

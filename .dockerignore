@@ -2,7 +2,7 @@
 .env
 .env.*
 storage
-assets
+assets/music
 UI
 README.md
 Dockerfile
