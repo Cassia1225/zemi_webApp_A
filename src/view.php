@@ -72,7 +72,7 @@ function page_header(string $title, string $css = '/css/Login.css?v=4'): void
     <body>
         <main>
             <p class="app-name"></p>
-            <h1><?= h($title) ?></h1>//ログイン画面なら、ここにログインが入る。
+            <h1><?= h($title) ?></h1><?php // ログイン画面なら、ここにログインが入る。 ?>
             <?php if ($flash !== null): ?>
                 <p class="notice"><?= h($flash) ?></p>
             <?php endif; ?>

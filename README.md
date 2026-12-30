@@ -62,6 +62,36 @@ docker compose up -d --build
 - 止めるときは `docker compose stop`、次に使うときは `docker compose start`。
 - コードを更新したら、`git pull` の後にもう一度実行し、表を作る手順（上の 5）も実行する。
 
+### スマホから開く
+
+アプリは、動かしている PC 自身（`127.0.0.1`）にだけ公開している。スマホから使うときは、公開の範囲を変えずに、次のどちらかで https の URL を作る。先に PC で http://localhost:8000 が開けることを確かめる。
+
+**VS Code のポート転送（すぐ試すとき）**
+
+1. VS Code の「ポート」→「ポートの転送」で `8000` を入れ、GitHub にログインする。
+2. 表示された `https://…devtunnels.ms` をスマホで開き、同じ GitHub アカウントでログインする。
+3. 公開範囲は「Private」のままにする。「Public」は、URL を知っている人なら誰でも開ける。
+
+通信は Microsoft の中継サーバーを通るので、試すときは架空のデータを使う（[公式の説明](https://code.visualstudio.com/docs/debugtest/port-forwarding)）。
+
+**Tailscale（続けて使うとき）**
+
+1. PC とスマホに [Tailscale](https://tailscale.com/download) を入れ、同じアカウントでログインする。
+2. PC で `tailscale serve --bg 8000` を実行する。HTTPS を有効にする案内が出たら従う。
+3. `tailscale serve status` に出る `https://…ts.net` をスマホで開く。
+
+**QR と共有リンクもスマホ向けにする**
+
+何もしないと、QR・共有リンク・確認メールのリンクは `localhost` のままになる。`.env` に、スマホで開いた URL を書いて起動し直す。やめるときは、この行を消して起動し直す。
+
+```
+PUBLIC_URL=https://…
+```
+
+```bash
+docker compose up -d --build
+```
+
 ### 気をつけること
 
 - `docker compose down -v` は DB の中身も消すので、ふだんは使わない。
