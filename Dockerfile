@@ -25,6 +25,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY composer.json composer.lock ./
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --no-interaction --no-progress
 COPY public ./public
+# タイピングゲームの本体。public/ の外に置き、asset.php が許可した名前だけを返す
+COPY assets/typing_assets ./assets/typing_assets
 COPY src ./src
 COPY sql ./sql
 COPY bin ./bin
