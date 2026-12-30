@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 page_header('メールを確認してください');
 ?>
 <p><?= h($email) ?> に確認メールを送りました。メール内のリンクを開いて手続きを進めてください。</p>
+<p>再送すると、前に届いたリンクは使えなくなります。いちばん新しいメールのリンクを開いてください。</p>
 <form method="post">
     <?= csrf_field() ?>
     <button type="submit" class="primary">確認メールを再送する</button>
