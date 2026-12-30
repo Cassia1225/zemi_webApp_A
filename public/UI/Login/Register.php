@@ -11,12 +11,8 @@ if (current_user() !== null) {
 
 function new_share_id(): string
 {
-    $chars = 'abcdefghjkmnpqrstuvwxyz23456789'; // 紛らわしい文字を除く
-    $id = '';
-    for ($i = 0; $i < 12; $i++) {
-        $id .= $chars[random_int(0, strlen($chars) - 1)];
-    }
-    return $id;
+    // 紛らわしい文字を除いた中から12文字（暗号に使える乱数）
+    return (new Random\Randomizer())->getBytesFromString('abcdefghjkmnpqrstuvwxyz23456789', 12);
 }
 
 $errors = [];
@@ -26,19 +22,16 @@ $displayName = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $email = normalize_email(post_string('email'));
-    $displayName = trim(post_string('display_name'));
+    $displayName = mb_trim(post_string('display_name')); // 全角の空白も除く
     $password = post_string('password');
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
         $errors[] = 'メールアドレスの形式を確認してください';
     }
-    if ($displayName === '' || mb_strlen($displayName) > 20) {
-        $errors[] = '表示名は1〜20文字で入力してください';
-    }
-    $problem = password_problem($password, post_string('password_confirm'));
-    if ($problem !== null) {
-        $errors[] = $problem;
-    }
+    $errors = array_merge($errors, array_values(array_filter([
+        display_name_problem($displayName),
+        password_problem($password, post_string('password_confirm')),
+    ])));
 
     // ハッシュ計算と保存の前に回数を数え、同じメールでの大量登録を止める
     if ($errors === [] && !rate_limit_allow('register:' . $email)) {
@@ -76,12 +69,12 @@ show_errors($errors);
     <?= csrf_field() ?>
     <label for="email">メールアドレス</label>
     <input type="email" id="email" name="email" value="<?= h($email) ?>" autocomplete="username" required autofocus>
-    <label for="display_name">表示名（20文字まで）</label>
-    <input type="text" id="display_name" name="display_name" value="<?= h($displayName) ?>" maxlength="20" autocomplete="nickname" required>
-    <label for="password">パスワード（8文字以上）</label>
-    <input type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+    <label for="display_name">表示名（<?= DISPLAY_NAME_MAX_LENGTH ?>文字まで）</label>
+    <input type="text" id="display_name" name="display_name" value="<?= h($displayName) ?>" maxlength="<?= DISPLAY_NAME_MAX_LENGTH ?>" autocomplete="nickname" required>
+    <label for="password">パスワード（<?= PASSWORD_MIN_LENGTH ?>文字以上）</label>
+    <input type="password" id="password" name="password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" required>
     <label for="password_confirm">パスワード（確認）</label>
-    <input type="password" id="password_confirm" name="password_confirm" minlength="8" autocomplete="new-password" required>
+    <input type="password" id="password_confirm" name="password_confirm" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" required>
     <button type="submit" class="primary">登録する</button>
 </form>
 <p class="links"><a href="/UI/Login/Login.php">ログイン画面へ戻る</a></p>

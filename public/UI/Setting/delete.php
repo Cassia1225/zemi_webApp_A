@@ -27,6 +27,7 @@ page_header('アカウントを削除', '/css/Setting.css?v=6');
 show_errors($errors);
 ?>
 <script src="/js/api.js?v=5" data-screen="settings"></script>
+<script src="./settings.js?v=4" defer></script>
 <section class="panel delete">
 <p>次のものがすべて消えます。元には戻せません。</p>
 <ul>
@@ -36,7 +37,7 @@ show_errors($errors);
     <li>データ転送に預けた文章・ファイルと、共有コード</li>
 </ul>
 <p class="hint">預けたファイルは、すぐにだれも取り出せなくなります。ファイルの本体は、預けてから9日ごろまでに自動で消えます。</p>
-<form method="post" onsubmit="return confirm('本当に削除しますか?')">
+<form method="post" data-confirm="本当に削除しますか?">
     <?= csrf_field() ?>
     <label for="current_password">今のパスワード</label>
     <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>

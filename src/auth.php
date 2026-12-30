@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 // 登録・ログイン・トークン処理の共通部分
 
+// 1回だけ使えるリンクの種類。値はトークンを保存する表の名前
+enum TokenType: string
+{
+    case EmailVerification = 'email_verification_tokens';
+    case PasswordReset = 'password_reset_tokens';
+}
+
 const VERIFY_TOKEN_HOURS = 24;
 const RESET_TOKEN_MINUTES = 30;
-const PASSWORD_MIN_LENGTH = 8; #パスワード最小の長さ８文字
+const PASSWORD_MIN_LENGTH = 8;
+const DISPLAY_NAME_MAX_LENGTH = 20;
 const PASSWORD_MAX_BYTES = 72; // bcryptは72バイトより後を無視するため
 
 // 存在しないメールでも同じ時間がかかるよう照合に使う、誰のものでもないハッシュ
@@ -15,6 +23,15 @@ const DUMMY_PASSWORD_HASH = '$2y$12$LaeokbNBHCpyhmk3Klt4iemS5ig2v05uSYiLFPJ8/spY
 function normalize_email(string $email): string
 {
     return mb_strtolower(trim($email));
+}
+
+/** 表示名の問題があれば理由を返す。問題なければ null。前後の空白は、呼ぶ側で除いてから渡す */
+function display_name_problem(string $name): ?string
+{
+    if ($name === '' || mb_strlen($name) > DISPLAY_NAME_MAX_LENGTH) {
+        return '表示名は1〜' . DISPLAY_NAME_MAX_LENGTH . '文字で入力してください';
+    }
+    return null;
 }
 
 /** パスワードの問題があれば理由を返す。問題なければ null */
@@ -134,17 +151,17 @@ function current_password_problem(array $user, string $password): ?string
 /** ログイン中の本人のパスワードを変え、ほかの端末のログインを切る。同時に別の変更があったときは false */
 function change_password(array $user, string $password): bool
 {
-    $pdo = db();
-    $pdo->beginTransaction();
-    $update = $pdo->prepare(
-        'UPDATE users SET password_hash = ?, session_version = session_version + 1
-         WHERE id = ? AND password_hash = ? RETURNING session_version'
-    );
-    $update->execute([password_hash($password, PASSWORD_DEFAULT), $user['id'], $user['password_hash']]);
-    $version = $update->fetchColumn();
-    $pdo->prepare('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = ? AND used_at IS NULL')
-        ->execute([$user['id']]);
-    $pdo->commit();
+    $version = db_transaction(function (PDO $pdo) use ($user, $password): int|false {
+        $update = $pdo->prepare(
+            'UPDATE users SET password_hash = ?, session_version = session_version + 1
+             WHERE id = ? AND password_hash = ? RETURNING session_version'
+        );
+        $update->execute([password_hash($password, PASSWORD_DEFAULT), $user['id'], $user['password_hash']]);
+        $version = $update->fetchColumn();
+        $pdo->prepare('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = ? AND used_at IS NULL')
+            ->execute([$user['id']]);
+        return $version;
+    });
     if ($version === false) {
         return false;
     }
@@ -223,24 +240,23 @@ function send_reset_mail(array $user): bool
 }
 
 /** トークンが今も使えるなら、その行を返す（消費はしない）。無効なら null */
-function find_valid_token(string $table, string $token): ?array
+function find_valid_token(TokenType $type, string $token): ?array
 {
     $stmt = db()->prepare(
-        "SELECT * FROM {$table} WHERE token_hash = ? AND used_at IS NULL AND expires_at > now()"
+        "SELECT * FROM {$type->value} WHERE token_hash = ? AND used_at IS NULL AND expires_at > now()"
     );
     $stmt->execute([token_hash($token)]);
     return $stmt->fetch() ?: null;
 }
 
 /** トークンを1回だけ消費して、その行を返す。無効なら null */
-function consume_token(string $table, string $token): ?array
+function consume_token(TokenType $type, string $token): ?array
 {
     $stmt = db()->prepare(
-        "UPDATE {$table} SET used_at = now()
+        "UPDATE {$type->value} SET used_at = now()
          WHERE token_hash = ? AND used_at IS NULL AND expires_at > now()
          RETURNING *"
     );
-    #token_hasでbcryptによるハッシュ化。72バイトまでの制限が必要になるよねぇ
     $stmt->execute([token_hash($token)]);
     return $stmt->fetch() ?: null;
 }

@@ -146,3 +146,20 @@ function db(): PDO
     ]);
     return $pdo;
 }
+
+/** $work の中の SQL を、全部成功か全部取り消しにする。戻り値は $work の戻り値 */
+function db_transaction(callable $work): mixed
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $result = $work($pdo);
+        $pdo->commit();
+        return $result;
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
+    }
+}

@@ -8,6 +8,23 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 
+// 預けられるファイルの拡張子と MIME タイプ。画面の accept 属性もここから作る
+const TRANSFER_OFFICE_TYPES = [
+    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+];
+const TRANSFER_MIME_TYPES = [
+    'pdf' => 'application/pdf',
+    'png' => 'image/png',
+    'jpeg' => 'image/jpeg',
+    'jpg' => 'image/jpeg',
+    'gif' => 'image/gif',
+    'txt' => 'text/plain',
+] + TRANSFER_OFFICE_TYPES + [
+    'zip' => 'application/zip',
+];
+
 function transfer_validate_upload(array $upload): array
 {
     $error = $upload['error'] ?? null;
@@ -38,28 +55,14 @@ function transfer_validate_upload(array $upload): array
         throw new TransferProblem(422, 'INVALID_FILE_NAME', 'ファイル名を200文字以内にしてください。');
     }
 
-    $office = [
-        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    ];
-    $types = [
-        'pdf' => 'application/pdf',
-        'png' => 'image/png',
-        'jpg' => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'gif' => 'image/gif',
-        'txt' => 'text/plain',
-        'zip' => 'application/zip',
-    ] + $office;
     $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-    $mime = $types[$extension] ?? null;
+    $mime = TRANSFER_MIME_TYPES[$extension] ?? null;
     $detected = (new finfo(FILEINFO_MIME_TYPE))->file($path);
     $matches = match (true) {
         // 中身がプログラムや JSON の TXT は text/plain と出ないので、文字のデータかどうかだけを見る。
         // 1 バイトのファイルは finfo が判定できず binary と出るため、そのまま通す。
         $extension === 'txt' => $bytes === 1 || (new finfo(FILEINFO_MIME_ENCODING))->file($path) !== 'binary',
-        isset($office[$extension]) => $detected === $mime || $detected === 'application/zip',
+        isset(TRANSFER_OFFICE_TYPES[$extension]) => $detected === $mime || $detected === 'application/zip',
         default => $detected === $mime,
     };
     if ($mime === null || !$matches) {

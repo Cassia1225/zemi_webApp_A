@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/transfer_file.php';
 
-const TRANSFER_MAX_FILE_BYTES = 20 * 1024 * 1024; #20MB
+const TRANSFER_MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 MiB
+const TRANSFER_MAX_TEXT_LENGTH = 20000;
 const TRANSFER_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 final class TransferProblem extends RuntimeException
@@ -122,7 +123,7 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
     } elseif ($kind === 'text' && !$hasFile && is_string($body)) {
         if (
             !mb_check_encoding($body, 'UTF-8') || str_contains($body, "\0") ||
-            trim($body) === '' || mb_strlen($body, 'UTF-8') > 20000
+            trim($body) === '' || mb_strlen($body, 'UTF-8') > TRANSFER_MAX_TEXT_LENGTH
         ) {
             throw new TransferProblem(422, 'INVALID_TEXT', '文章を1〜20,000文字で入力してください。');
         }
@@ -237,10 +238,7 @@ function transfer_share_ids(mixed $value): array
 
 function transfer_issue_share(PDO $pdo, int $ownerId, array $ids): array
 {
-    $code = '';
-    for ($i = 0; $i < 10; $i++) {
-        $code .= TRANSFER_CODE_ALPHABET[random_int(0, strlen(TRANSFER_CODE_ALPHABET) - 1)];
-    }
+    $code = (new Random\Randomizer())->getBytesFromString(TRANSFER_CODE_ALPHABET, 10);
     $hash = hash_hmac('sha256', $code, transfer_key());
     $display = substr($code, 0, 5) . '-' . substr($code, 5);
     $baseUrl = rtrim(env('APP_URL'), '/');
