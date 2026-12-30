@@ -133,31 +133,20 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
         throw new TransferProblem(422, 'INVALID_ITEM', '文章かファイルを1つ選んでください。');
     }
 
-    $ownerBytes = transfer_quota('TRANSFER_OWNER_MAX_BYTES', 100 * 1024 * 1024);
-    $ownerItems = transfer_quota('TRANSFER_OWNER_MAX_ITEMS', 20);
-    $totalBytes = transfer_quota('TRANSFER_TOTAL_MAX_BYTES', 2 * 1024 * 1024 * 1024);
-    $pdo->beginTransaction();
+    // 明らかに上限を超えるものは、ファイルを送る前に断る。
+    transfer_check_quota($pdo, $ownerId, $bytes);
+    // ファイルの送信は時間がかかるので、ロックを取る前に済ませる（ほかの人の保存を待たせない）。
+    if ($r2Key !== null) {
+        transfer_store_file($r2Key, $path, $mime);
+    }
+
+    $committing = false;
     try {
+        $pdo->beginTransaction();
         // 全体の容量も見るため、全利用者の保存を同じロックにそろえる。
         $pdo->query('SELECT pg_advisory_xact_lock(749218, 1)')->closeCursor();
-        $stmt = $pdo->prepare(
-            'SELECT count(*) FILTER (WHERE owner_id = ?) AS owner_items,
-                    coalesce(sum(size_bytes) FILTER (WHERE owner_id = ?), 0) AS owner_bytes,
-                    coalesce(sum(size_bytes), 0) AS total_bytes
-             FROM transfer_items WHERE deleted_at IS NULL AND expires_at > statement_timestamp()'
-        );
-        $stmt->execute([$ownerId, $ownerId]);
-        $usage = $stmt->fetch();
-        if ((int) $usage['owner_items'] >= $ownerItems || (int) $usage['owner_bytes'] + $bytes > $ownerBytes) {
-            throw new TransferProblem(413, 'QUOTA_EXCEEDED', '共有ボックスの上限に達しました。不要な項目を削除してください。');
-        }
-        if ((int) $usage['total_bytes'] + $bytes > $totalBytes) {
-            throw new TransferProblem(503, 'STORAGE_FULL', '共有ボックス全体の空きがありません。');
-        }
-
-        if ($r2Key !== null) {
-            transfer_store_file($r2Key, $path, $mime);
-        }
+        // 送っている間に別の保存が終わっていることがあるので、ロックの中でもう一度確かめる。
+        transfer_check_quota($pdo, $ownerId, $bytes);
 
         // ファイルがまだ存在しない状態を利用者から見えないよう、保存の成功後に登録する。
         $stmt = $pdo->prepare(
@@ -168,14 +157,44 @@ function transfer_save(PDO $pdo, int $ownerId, array $post, array $files): array
         );
         $stmt->execute([$ownerId, $kind, $body, $name, $mime, $bytes, $r2Key]);
         $item = $stmt->fetch();
+        $committing = true;
         $pdo->commit();
         return transfer_public_item($item) + ['sharing' => false, 'shareCount' => 0];
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        // COMMIT の結果が不明な場合も、保存済みのファイルを消さない。孤立物は8日で消える。
+        // 登録しなかったファイルは消す。COMMIT の結果が不明な場合は消さない（孤立物は8日で消える）。
+        if ($r2Key !== null && !$committing) {
+            try {
+                transfer_remove_file($r2Key);
+            } catch (TransferProblem) {
+                error_log('Transfer: file cleanup deferred after failed save');
+            }
+        }
         throw $error;
+    }
+}
+
+// この項目を足しても上限内かを確かめる。超えるなら TransferProblem を投げる。
+function transfer_check_quota(PDO $pdo, int $ownerId, int $bytes): void
+{
+    $ownerBytes = transfer_quota('TRANSFER_OWNER_MAX_BYTES', 100 * 1024 * 1024);
+    $ownerItems = transfer_quota('TRANSFER_OWNER_MAX_ITEMS', 20);
+    $totalBytes = transfer_quota('TRANSFER_TOTAL_MAX_BYTES', 2 * 1024 * 1024 * 1024);
+    $stmt = $pdo->prepare(
+        'SELECT count(*) FILTER (WHERE owner_id = ?) AS owner_items,
+                coalesce(sum(size_bytes) FILTER (WHERE owner_id = ?), 0) AS owner_bytes,
+                coalesce(sum(size_bytes), 0) AS total_bytes
+         FROM transfer_items WHERE deleted_at IS NULL AND expires_at > statement_timestamp()'
+    );
+    $stmt->execute([$ownerId, $ownerId]);
+    $usage = $stmt->fetch();
+    if ((int) $usage['owner_items'] >= $ownerItems || (int) $usage['owner_bytes'] + $bytes > $ownerBytes) {
+        throw new TransferProblem(413, 'QUOTA_EXCEEDED', '共有ボックスの上限に達しました。不要な項目を削除してください。');
+    }
+    if ((int) $usage['total_bytes'] + $bytes > $totalBytes) {
+        throw new TransferProblem(503, 'STORAGE_FULL', '共有ボックス全体の空きがありません。');
     }
 }
 
