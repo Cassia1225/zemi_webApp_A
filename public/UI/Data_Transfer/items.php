@@ -34,10 +34,10 @@ try {
         api_ok(transfer_save($pdo, $userId, $_POST, $_FILES), 201);
     } elseif (in_array($action, ['share', 'stop', 'delete'], true)) {
         $input = api_json_body();
-        $id = transfer_id($input['id'] ?? null);
         if ($action === 'share') {
-            api_ok(transfer_issue_share($pdo, $userId, $id));
+            api_ok(transfer_issue_share($pdo, $userId, transfer_share_ids($input['ids'] ?? null)));
         }
+        $id = transfer_id($input['id'] ?? null);
         if ($action === 'stop') {
             transfer_stop_share($pdo, $userId, $id);
         } else {
