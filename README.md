@@ -48,7 +48,10 @@ docker compose up --watch --build
 - 止めるときは `Ctrl + C`。DB の中身は残る。
 - `--build` は毎回付ける。付けないと、止めている間の編集や `git pull` の内容が反映されない。
 - `sql/` にファイルが増えたら、上の 5 をもう一度実行する。
-- 確認メールは送られない。`docker compose exec web cat storage/mail.log` のリンクを開く。
+- 確認メールは送られない。起動したまま別のターミナルで `docker compose exec web tail -n 10 storage/mail.log` を実行し、表示されたリンクを途中で切らずに開く。
+  - Mac では `open "$(docker compose exec -T web grep -o 'http[^ ]*' storage/mail.log | tail -n 1)"` で、最新のリンクをそのまま開ける。
+  - 再送すると、前のリンクは使えなくなる。
+  - 作業フォルダの `storage/mail.log` は Docker では更新されない。開くと古いリンクが出る。
 - エラーの原因は、起動したターミナルに出る。
 - DB の中を見るときは `docker compose exec db psql -U zemi -d zemi`。
 - エディタに赤い波線が出るときは、起動中に `docker compose cp web:/var/www/html/vendor .` でライブラリを手元に写す。
